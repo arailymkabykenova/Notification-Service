@@ -1,0 +1,75 @@
+syntax = "proto3";
+
+// gRPC contract used ONLY as the comparison baseline for SIS #2.
+// It mirrors the REST API from SIS #1 one-to-one so both protocols carry the same data.
+package notification.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option java_multiple_files = true;
+option java_package = "kz.highload.notification.grpc.v1";
+option java_outer_classname = "NotificationProto";
+
+service NotificationService {
+  // Same semantics as POST /v1/notifications.
+  // The idempotency key travels in the "idempotency-key" metadata header,
+  // exactly like the Idempotency-Key HTTP header in REST.
+  rpc SendNotification(SendNotificationRequest) returns (SendNotificationResponse);
+
+  // Same semantics as GET /v1/notifications/{id}.
+  rpc GetNotification(GetNotificationRequest) returns (NotificationView);
+}
+
+enum Channel {
+  CHANNEL_UNSPECIFIED = 0;
+  CHANNEL_PUSH = 1;
+  CHANNEL_EMAIL = 2;
+  CHANNEL_SMS = 3;
+}
+
+enum Priority {
+  PRIORITY_UNSPECIFIED = 0;
+  PRIORITY_HIGH = 1;
+  PRIORITY_LOW = 2;
+}
+
+enum Status {
+  STATUS_UNSPECIFIED = 0;
+  STATUS_ACCEPTED = 1;
+  STATUS_QUEUED = 2;
+  STATUS_SENT = 3;
+  STATUS_DELIVERED = 4;
+  STATUS_SKIPPED = 5;
+  STATUS_FAILED = 6;
+}
+
+message SendNotificationRequest {
+  string user_id = 1;
+  string category = 2;
+  string template_id = 3;
+  map<string, string> params = 4;
+  repeated Channel channels = 5;
+  Priority priority = 6;
+  google.protobuf.Timestamp send_at = 7; // optional: unset = send now
+}
+
+message SendNotificationResponse {
+  string notification_id = 1;
+  Status status = 2;
+  bool replayed = 3; // true when the idempotency key was already seen
+}
+
+message GetNotificationRequest {
+  string notification_id = 1;
+}
+
+message ChannelDelivery {
+  Channel channel = 1;
+  Status status = 2;
+}
+
+message NotificationView {
+  string notification_id = 1;
+  Status status = 2;
+  repeated ChannelDelivery deliveries = 3;
+}

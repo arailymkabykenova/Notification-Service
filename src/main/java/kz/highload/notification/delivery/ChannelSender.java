@@ -1,0 +1,115 @@
+package kz.highload.notification.delivery;
+
+import java.util.Locale;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.Semaphore;
+import kz.highload.notification.core.NotificationRepository;
+import kz.highload.notification.domain.Channel;
+import kz.highload.notification.domain.Notification;
+import kz.highload.notification.domain.NotificationStatus;
+import kz.highload.notification.resilience.RetryExecutor;
+import kz.highload.notification.resilience.TimeLimiter;
+
+/**
+ * One sender per channel = bulkhead (SIS #1): its own queue and its own concurrency limit,
+ * so a slow SMS provider can exhaust only SMS permits, never push or email.
+ * Production: a consumer group on Kafka topic ch.push / ch.email / ch.sms.
+ *
+ * <p>Every provider call is wrapped in timeout (TimeLimiter) + retry with backoff (RetryExecutor).
+ * Failures after the last retry go to the DLQ and the channel is marked FAILED.
+ */
+public final class ChannelSender implements AutoCloseable {
+
+    private final Channel channel;
+    private final ChannelProvider provider;
+    private final NotificationRepository repository;
+    private final RetryExecutor retryExecutor;
+    private final TimeLimiter timeLimiter;
+    private final DeadLetterQueue deadLetters;
+    private final BlockingQueue<String> pendingIds;
+    private final Semaphore permits;
+    private final ExecutorService workers = Executors.newVirtualThreadPerTaskExecutor();
+    private final Thread loop;
+
+    public ChannelSender(
+            Channel channel,
+            ChannelProvider provider,
+            NotificationRepository repository,
+            DeliveryConfig config,
+            DeadLetterQueue deadLetters) {
+        this.channel = channel;
+        this.provider = provider;
+        this.repository = repository;
+        this.retryExecutor = new RetryExecutor(config.retryPolicy());
+        this.timeLimiter = new TimeLimiter(config.providerTimeout());
+        this.deadLetters = deadLetters;
+        this.pendingIds = new LinkedBlockingQueue<>(config.channelQueueCapacity());
+        this.permits = new Semaphore(config.maxInFlightPerChannel());
+        String threadName = "sender-" + channel.name().toLowerCase(Locale.ROOT);
+        this.loop = Thread.ofPlatform().name(threadName).daemon().unstarted(this::runLoop);
+    }
+
+    public void start() {
+        loop.start();
+    }
+
+    /** @return false when this channel's buffer is full */
+    public boolean submit(String notificationId) {
+        return pendingIds.offer(notificationId);
+    }
+
+    private void runLoop() {
+        try {
+            while (!Thread.currentThread().isInterrupted()) {
+                String notificationId = pendingIds.take();
+                permits.acquire();
+                workers.execute(() -> sendWithPermit(notificationId));
+            }
+        } catch (InterruptedException stopped) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    private void sendWithPermit(String notificationId) {
+        try {
+            repository.findById(notificationId).ifPresent(this::send);
+        } finally {
+            permits.release();
+        }
+    }
+
+    private void send(Notification notification) {
+        DeliveryMessage message = render(notification);
+        try {
+            retryExecutor.execute(() -> {
+                timeLimiter.run(() -> provider.send(message));
+                return message;
+            });
+            record(notification.id(), NotificationStatus.SENT);
+        } catch (RuntimeException failure) {
+            // RetriesExhaustedException (transient errors used up all attempts) or a permanent provider error
+            deadLetters.add(new DeadLetterQueue.DeadLetter(notification.id(), channel, failure.getMessage()));
+            record(notification.id(), NotificationStatus.FAILED);
+        }
+    }
+
+    /** Template rendering is out of scope (SIS #1); template id + params is enough for a mock. */
+    private DeliveryMessage render(Notification notification) {
+        String body = notification.request().templateId() + " " + notification.request().params();
+        return new DeliveryMessage(notification.id(), notification.request().userId(), channel, body);
+    }
+
+    private void record(String notificationId, NotificationStatus status) {
+        repository.update(notificationId, current -> current.withDelivery(channel, status));
+    }
+
+    @Override
+    public void close() {
+        loop.interrupt();
+        workers.shutdownNow();
+        timeLimiter.close();
+    }
+}

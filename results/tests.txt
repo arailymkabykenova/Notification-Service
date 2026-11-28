@@ -1,0 +1,64 @@
+?
+?? JUnit Platform Suite ?
+?? JUnit Jupiter ?
+?  ?? DispatcherTest ?
+?  ?  ?? optedOutMarketingIsSkippedButTransactionalIsNot() ?
+?  ?  ?? hangingProviderTimesOutAndEndsInDeadLetterQueue() ?
+?  ?  ?? slowChannelDoesNotBlockOtherChannel() ?
+?  ?  ?? providerRecoversAfterTransientErrors() ?
+?  ?? RetryPolicyTest ?
+?  ?  ?? ceilingDoublesAfterEachFailureUntilCap() ?
+?  ?  ?? rejectsNonsenseConfiguration() ?
+?  ?  ?? jitteredDelayStaysWithinZeroAndCeiling() ?
+?  ?? NotificationServiceTest ?
+?  ?  ?? reportsEveryValidationProblemAtOnce() ?
+?  ?  ?? firstRequestIsQueued() ?
+?  ?  ?? concurrentRequestsWithOneKeyCreateExactlyOneNotification() ?
+?  ?  ?? queueFullReleasesKeySoRetryIsProcessedAsNewRequest() ?
+?  ?  ?? sameKeySameBodyReturnsOriginalNotificationWithoutDuplicate() ?
+?  ?  ?? sameKeyDifferentBodyIsConflict() ?
+?  ?? RetryExecutorTest ?
+?  ?  ?? waitsAtLeastAsLongAsServerRetryAfterHint() ?
+?  ?  ?? doesNotRetryPermanentFailures() ?
+?  ?  ?? givesUpAfterMaxAttempts() ?
+?  ?  ?? retriesTransientFailuresUntilSuccess() ?
+?  ?? InMemoryNotificationQueueTest ?
+?  ?  ?? scheduledItemIsInvisibleUntilSendAt() ?
+?  ?  ?? highPriorityOvertakesEarlierLowPriority() ?
+?  ?  ?? rejectsWhenFull() ?
+?  ?? ProtocolContractTest ?
+?     ?? reusedKeyWithOtherBodyIsConflict(Protocol) ?
+?     ?  ?? [1] REST ?
+?     ?  ?? [2] GRPC ?
+?     ?? retriesOverloadWithSameKeyAndSucceeds(Protocol) ?
+?     ?  ?? [1] REST ?
+?     ?  ?? [2] GRPC ?
+?     ?? timeoutThenRetryDoesNotCreateDuplicate(Protocol) ?
+?     ?  ?? [1] REST ?
+?     ?  ?? [2] GRPC ?
+?     ?? permanentErrorsAreNotRetried(Protocol) ?
+?     ?  ?? [1] REST ?
+?     ?  ?? [2] GRPC ?
+?     ?? repeatedKeyIsReplayedNotDuplicated(Protocol) ?
+?     ?  ?? [1] REST ?
+?     ?  ?? [2] GRPC ?
+?     ?? givesUpWhenServerIsDown(Protocol) ?
+?     ?  ?? [1] REST ?
+?     ?  ?? [2] GRPC ?
+?     ?? acceptsAndReturnsStatus(Protocol) ?
+?        ?? [1] REST ?
+?        ?? [2] GRPC ?
+?? JUnit Vintage ?
+Test run finished after 5385 ms
+[        16 containers found      ]
+[         0 containers skipped    ]
+[        16 containers started    ]
+[         0 containers aborted    ]
+[        16 containers successful ]
+[         0 containers failed     ]
+[        34 tests found           ]
+[         0 tests skipped         ]
+[        34 tests started         ]
+[         0 tests aborted         ]
+[        34 tests successful      ]
+[         0 tests failed          ]

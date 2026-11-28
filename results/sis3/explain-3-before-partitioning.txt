@@ -1,0 +1,156 @@
+=== Q1 user contact data (by primary key)
+                                      QUERY PLAN                                      
+--------------------------------------------------------------------------------------
+ Index Scan using app_user_pkey on app_user (actual time=0.077..0.077 rows=1 loops=1)
+   Index Cond: (user_id = 'u-424242'::text)
+   Buffers: shared hit=3 read=1
+   I/O Timings: shared read=0.014
+ Planning:
+   Buffers: shared hit=79 read=3
+   I/O Timings: shared read=2.257
+ Planning Time: 2.624 ms
+ Execution Time: 0.117 ms
+(9 rows)
+
+=== Q2 active push tokens of a user
+                                            QUERY PLAN                                            
+--------------------------------------------------------------------------------------------------
+ Index Only Scan using device_user_active_idx on device (actual time=0.052..0.052 rows=1 loops=1)
+   Index Cond: (user_id = 'u-424242'::text)
+   Heap Fetches: 0
+   Buffers: shared hit=3 read=1
+   I/O Timings: shared read=0.014
+ Planning:
+   Buffers: shared hit=78 read=8
+   I/O Timings: shared read=0.753
+ Planning Time: 0.957 ms
+ Execution Time: 0.057 ms
+(10 rows)
+
+=== Q3 is this category/channel enabled for the user
+                                                    QUERY PLAN                                                     
+-------------------------------------------------------------------------------------------------------------------
+ Index Only Scan using preference_user_category_channel_uq on preference (actual time=0.028..0.028 rows=0 loops=1)
+   Index Cond: ((user_id = 'u-424242'::text) AND (category = 'promo'::text) AND (channel = 'push'::text))
+   Heap Fetches: 0
+   Buffers: shared hit=3
+ Planning:
+   Buffers: shared hit=48 read=3
+   I/O Timings: shared read=0.528
+ Planning Time: 0.648 ms
+ Execution Time: 0.031 ms
+(9 rows)
+
+=== Q4 template text
+                                              QUERY PLAN                                              
+------------------------------------------------------------------------------------------------------
+ Index Scan using template_id_channel_locale_uq on template (actual time=0.037..0.037 rows=1 loops=1)
+   Index Cond: ((template_id = 'tpl_7'::text) AND (channel = 'push'::text) AND (locale = 'ru'::text))
+   Buffers: shared hit=3
+ Planning:
+   Buffers: shared hit=43 read=4
+   I/O Timings: shared read=0.355
+ Planning Time: 0.430 ms
+ Execution Time: 0.040 ms
+(8 rows)
+
+=== Q5 scheduler: claim up to 50 due notifications (rolled back, so the data does not change)
+BEGIN
+                                                               QUERY PLAN                                                                
+-----------------------------------------------------------------------------------------------------------------------------------------
+ Update on scheduled_notification s (actual time=2.054..2.670 rows=50 loops=1)
+   Buffers: shared hit=917
+   CTE due
+     ->  Limit (actual time=2.006..2.154 rows=50 loops=1)
+           Buffers: shared hit=401
+           ->  LockRows (actual time=2.005..2.151 rows=50 loops=1)
+                 Buffers: shared hit=401
+                 ->  Index Scan using scheduled_pending_send_at_idx on scheduled_notification (actual time=1.982..2.076 rows=50 loops=1)
+                       Index Cond: (send_at <= now())
+                       Filter: (status = 'PENDING'::text)
+                       Buffers: shared hit=351
+   ->  Nested Loop (actual time=2.028..2.352 rows=50 loops=1)
+         Buffers: shared hit=601
+         ->  CTE Scan on due (actual time=2.013..2.176 rows=50 loops=1)
+               Buffers: shared hit=401
+         ->  Index Scan using scheduled_notification_pkey on scheduled_notification s (actual time=0.003..0.003 rows=1 loops=50)
+               Index Cond: (id = due.id)
+               Filter: (due.send_at = send_at)
+               Buffers: shared hit=200
+ Planning:
+   Buffers: shared hit=142
+ Planning Time: 0.262 ms
+ Execution Time: 2.750 ms
+(23 rows)
+
+ROLLBACK
+=== Q6 insert a scheduled notification (rolled back)
+BEGIN
+                                 QUERY PLAN                                 
+----------------------------------------------------------------------------
+ Insert on scheduled_notification (actual time=0.323..0.323 rows=0 loops=1)
+   Buffers: shared hit=19 read=1 dirtied=1
+   I/O Timings: shared read=0.237
+   ->  Result (actual time=0.051..0.051 rows=1 loops=1)
+         Buffers: shared hit=13
+ Planning:
+   Buffers: shared hit=6
+ Planning Time: 0.030 ms
+ Execution Time: 0.330 ms
+(9 rows)
+
+ROLLBACK
+=== Q8 support/analytics: how many notifications were scheduled for one past day
+                                                                                  QUERY PLAN                                                                                  
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize GroupAggregate (actual time=1780.240..1786.355 rows=1 loops=1)
+   Group Key: status
+   Buffers: shared hit=1169 read=87197 dirtied=72525 written=72423
+   I/O Timings: shared read=2992.882 write=637.428
+   ->  Gather Merge (actual time=1780.213..1786.329 rows=3 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=1169 read=87197 dirtied=72525 written=72423
+         I/O Timings: shared read=2992.882 write=637.428
+         ->  Sort (actual time=1763.256..1763.257 rows=1 loops=3)
+               Sort Key: status
+               Sort Method: quicksort  Memory: 25kB
+               Buffers: shared hit=1169 read=87197 dirtied=72525 written=72423
+               I/O Timings: shared read=2992.882 write=637.428
+               Worker 0:  Sort Method: quicksort  Memory: 25kB
+               Worker 1:  Sort Method: quicksort  Memory: 25kB
+               ->  Partial HashAggregate (actual time=1763.218..1763.219 rows=1 loops=3)
+                     Group Key: status
+                     Batches: 1  Memory Usage: 24kB
+                     Buffers: shared hit=1153 read=87197 dirtied=72525 written=72423
+                     I/O Timings: shared read=2992.882 write=637.428
+                     Worker 0:  Batches: 1  Memory Usage: 24kB
+                     Worker 1:  Batches: 1  Memory Usage: 24kB
+                     ->  Parallel Seq Scan on scheduled_notification (actual time=15.060..1744.721 rows=52080 loops=3)
+                           Filter: ((send_at >= date_trunc('day'::text, (now() - '3 days'::interval))) AND (send_at < date_trunc('day'::text, (now() - '2 days'::interval))))
+                           Rows Removed by Filter: 1662512
+                           Buffers: shared hit=1153 read=87197 dirtied=72525 written=72423
+                           I/O Timings: shared read=2992.882 write=637.428
+ Planning:
+   Buffers: shared hit=14
+ Planning Time: 0.721 ms
+ Execution Time: 1979.812 ms
+(32 rows)
+
+=== Q7 retention: delete notifications older than 30 days (rolled back)
+BEGIN
+                                         QUERY PLAN                                          
+---------------------------------------------------------------------------------------------
+ Delete on scheduled_notification (actual time=17122.872..17123.922 rows=0 loops=1)
+   Buffers: shared hit=157574 read=87450 dirtied=72586 written=35452
+   I/O Timings: shared read=7455.974 write=1813.428
+   ->  Seq Scan on scheduled_notification (actual time=3.339..11216.578 rows=156616 loops=1)
+         Filter: (send_at < (now() - '29 days'::interval))
+         Rows Removed by Filter: 4987159
+         Buffers: shared hit=901 read=87449 written=35452
+         I/O Timings: shared read=7455.872 write=1813.428
+ Planning Time: 0.090 ms
+ Execution Time: 17129.986 ms
+(10 rows)
+
+ROLLBACK

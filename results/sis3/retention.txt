@@ -1,0 +1,18 @@
+Timing is on.
+--- A) the BEFORE way: DELETE rows older than 29 days (works on any table)
+BEGIN
+Time: 0.196 ms
+DELETE 37793
+Time: 252.012 ms
+ROLLBACK
+Time: 0.270 ms
+--- B) the partitioned way: drop the oldest day partition
+Time: 12.853 ms
+BEGIN
+Time: 0.062 ms
+ALTER TABLE
+Time: 16.491 ms
+DROP TABLE
+Time: 11.353 ms
+ROLLBACK
+Time: 0.088 ms

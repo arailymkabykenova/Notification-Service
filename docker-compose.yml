@@ -1,0 +1,82 @@
+# SIS #3 infrastructure: PostgreSQL primary + streaming replica (+ optional PgBouncer)
+#
+#   docker compose up -d           start everything
+#   docker compose ps              both pg-* must be "healthy" / "running"
+#   docker compose down -v         stop AND delete the data (start from scratch)
+#
+# primary  localhost:5432   all writes, and reads when -Dreads=primary
+# replica  localhost:5433   read-only copy, kept up to date by streaming the primary's WAL
+# pgbouncer localhost:6432  optional: connection pooler in front of the primary (transaction mode)
+
+services:
+  pg-primary:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: notifications
+    command:
+      - postgres
+      - -c
+      - wal_level=replica              # write enough WAL for a replica to replay it
+      - -c
+      - max_wal_senders=10             # how many replicas may stream at once
+      - -c
+      - wal_keep_size=1GB              # keep WAL around so the replica can catch up after the bulk seed
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - max_connections=200
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - track_io_timing=on             # EXPLAIN (BUFFERS) also shows time spent on I/O
+    ports: ["5432:5432"]
+    volumes:
+      - ./db:/db:ro                                                     # SQL scripts, run with psql -f /db/...
+      - ./db/docker/primary-init.sh:/docker-entrypoint-initdb.d/00-replication.sh:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "app", "-d", "notifications"]
+      interval: 2s
+      retries: 30
+
+  pg-replica:
+    image: postgres:16
+    user: postgres
+    depends_on:
+      pg-primary:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: app
+    # First start: copy the primary with pg_basebackup. -R writes standby.signal + primary_conninfo,
+    # so this server starts as a hot standby that streams WAL from the primary forever after.
+    entrypoint:
+      - bash
+      - -c
+      - |
+        if [ ! -s "$$PGDATA/PG_VERSION" ]; then
+          until pg_basebackup -h pg-primary -U app -D "$$PGDATA" -R -X stream; do
+            echo "waiting for primary..."; sleep 2
+          done
+          chmod 0700 "$$PGDATA"
+        fi
+        exec postgres -c hot_standby=on -c shared_buffers=256MB -c max_connections=200
+    ports: ["5433:5432"]
+    volumes:
+      - ./db:/db:ro
+
+  pgbouncer:
+    image: edoburu/pgbouncer:latest
+    depends_on:
+      pg-primary:
+        condition: service_healthy
+    environment:
+      DB_HOST: pg-primary
+      DB_USER: app
+      DB_PASSWORD: app
+      DB_NAME: notifications
+      AUTH_TYPE: scram-sha-256
+      POOL_MODE: transaction           # a server connection is lent per TRANSACTION, not per client
+      DEFAULT_POOL_SIZE: "20"          # real connections to PostgreSQL
+      MAX_CLIENT_CONN: "1000"          # clients PgBouncer accepts
+    ports: ["6432:5432"]

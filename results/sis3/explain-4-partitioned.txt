@@ -1,0 +1,461 @@
+=== Q1 user contact data (by primary key)
+                                      QUERY PLAN                                      
+--------------------------------------------------------------------------------------
+ Index Scan using app_user_pkey on app_user (actual time=1.787..1.787 rows=1 loops=1)
+   Index Cond: (user_id = 'u-424242'::text)
+   Buffers: shared read=4
+   I/O Timings: shared read=1.737
+ Planning:
+   Buffers: shared hit=80 read=2
+   I/O Timings: shared read=1.626
+ Planning Time: 3.112 ms
+ Execution Time: 2.945 ms
+(9 rows)
+
+=== Q2 active push tokens of a user
+                                            QUERY PLAN                                            
+--------------------------------------------------------------------------------------------------
+ Index Only Scan using device_user_active_idx on device (actual time=1.633..1.634 rows=1 loops=1)
+   Index Cond: (user_id = 'u-424242'::text)
+   Heap Fetches: 0
+   Buffers: shared read=4
+   I/O Timings: shared read=1.593
+ Planning:
+   Buffers: shared hit=83 read=3
+   I/O Timings: shared read=1.715
+ Planning Time: 2.832 ms
+ Execution Time: 1.641 ms
+(10 rows)
+
+=== Q3 is this category/channel enabled for the user
+                                                    QUERY PLAN                                                     
+-------------------------------------------------------------------------------------------------------------------
+ Index Only Scan using preference_user_category_channel_uq on preference (actual time=0.453..0.453 rows=0 loops=1)
+   Index Cond: ((user_id = 'u-424242'::text) AND (category = 'promo'::text) AND (channel = 'push'::text))
+   Heap Fetches: 0
+   Buffers: shared read=3
+   I/O Timings: shared read=0.440
+ Planning:
+   Buffers: shared hit=49 read=2
+   I/O Timings: shared read=1.075
+ Planning Time: 1.176 ms
+ Execution Time: 0.459 ms
+(10 rows)
+
+=== Q4 template text
+                                              QUERY PLAN                                              
+------------------------------------------------------------------------------------------------------
+ Index Scan using template_id_channel_locale_uq on template (actual time=0.808..0.808 rows=1 loops=1)
+   Index Cond: ((template_id = 'tpl_7'::text) AND (channel = 'push'::text) AND (locale = 'ru'::text))
+   Buffers: shared read=3
+   I/O Timings: shared read=0.786
+ Planning:
+   Buffers: shared hit=45 read=2
+   I/O Timings: shared read=0.487
+ Planning Time: 1.487 ms
+ Execution Time: 0.812 ms
+(9 rows)
+
+=== Q5 scheduler: claim up to 50 due notifications (rolled back, so the data does not change)
+BEGIN
+                                                                                           QUERY PLAN                                                                                           
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Update on scheduled_notification s (actual time=2.879..7.156 rows=50 loops=1)
+   Update on scheduled_notification_20261028 s_1
+   Update on scheduled_notification_20261029 s_2
+   Update on scheduled_notification_20261030 s_3
+   Update on scheduled_notification_20261031 s_4
+   Update on scheduled_notification_20261101 s_5
+   Update on scheduled_notification_20261102 s_6
+   Update on scheduled_notification_20261103 s_7
+   Update on scheduled_notification_20261104 s_8
+   Update on scheduled_notification_20261105 s_9
+   Update on scheduled_notification_20261106 s_10
+   Update on scheduled_notification_20261107 s_11
+   Update on scheduled_notification_20261108 s_12
+   Update on scheduled_notification_20261109 s_13
+   Update on scheduled_notification_20261110 s_14
+   Update on scheduled_notification_20261111 s_15
+   Update on scheduled_notification_20261112 s_16
+   Update on scheduled_notification_20261113 s_17
+   Update on scheduled_notification_20261114 s_18
+   Update on scheduled_notification_20261115 s_19
+   Update on scheduled_notification_20261116 s_20
+   Update on scheduled_notification_20261117 s_21
+   Update on scheduled_notification_20261118 s_22
+   Update on scheduled_notification_20261119 s_23
+   Update on scheduled_notification_20261120 s_24
+   Update on scheduled_notification_20261121 s_25
+   Update on scheduled_notification_20261122 s_26
+   Update on scheduled_notification_20261123 s_27
+   Update on scheduled_notification_20261124 s_28
+   Update on scheduled_notification_20261125 s_29
+   Update on scheduled_notification_20261126 s_30
+   Update on scheduled_notification_20261127 s_31
+   Update on scheduled_notification_20261128 s_32
+   Update on scheduled_notification_20261129 s_33
+   Update on scheduled_notification_20261130 s_34
+   Update on scheduled_notification_20261201 s_35
+   Update on scheduled_notification_20261202 s_36
+   Update on scheduled_notification_20261203 s_37
+   Update on scheduled_notification_20261204 s_38
+   Update on scheduled_notification_default s_39
+   Buffers: shared hit=753 read=46 dirtied=42 written=1
+   I/O Timings: shared read=5.459 write=0.033
+   CTE due
+     ->  Limit (actual time=0.184..0.491 rows=50 loops=1)
+           Buffers: shared hit=179 read=2
+           I/O Timings: shared read=0.031
+           ->  LockRows (actual time=0.183..0.484 rows=50 loops=1)
+                 Buffers: shared hit=179 read=2
+                 I/O Timings: shared read=0.031
+                 ->  Merge Append (actual time=0.161..0.331 rows=50 loops=1)
+                       Sort Key: scheduled_notification.send_at
+                       Buffers: shared hit=81 read=2
+                       I/O Timings: shared read=0.031
+                       Subplans Removed: 7
+                       ->  Index Scan using scheduled_notification_20261028_send_at_idx on scheduled_notification_20261028 scheduled_notification_1 (actual time=0.008..0.008 rows=0 loops=1)
+                             Index Cond: (send_at <= now())
+                             Filter: (status = 'PENDING'::text)
+                             Buffers: shared hit=1
+                       ->  Index Scan using scheduled_notification_20261029_send_at_idx on scheduled_notification_20261029 scheduled_notification_2 (actual time=0.002..0.002 rows=0 loops=1)
+                             Index Cond: (send_at <= now())
+                             Filter: (status = 'PENDING'::text)
+                             Buffers: shared hit=1
+                       ->  Index Scan using scheduled_notification_20261030_send_at_idx on scheduled_notification_20261030 scheduled_notification_3 (actual time=0.002..0.002 rows=0 loops=1)
+                             Index Cond: (send_at <= now())
+                             Filter: (status = 'PENDING'::text)
+                             Buffers: shared hit=1
+                       ->  Index Scan using scheduled_notification_20261031_send_at_idx on scheduled_notification_20261031 scheduled_notification_4 (actual time=0.002..0.002 rows=0 loops=1)
+                             Index Cond: (send_at <= now())
+                             Filter: (status = 'PENDING'::text)
+                             Buffers: shared hit=1
+                       ->  Index Scan using scheduled_notification_20261101_send_at_idx on scheduled_notification_20261101 scheduled_notification_5 (actual time=0.003..0.004 rows=0 loops=1)
+                             Index Cond: (send_at <= now())
+                             Filter: (status = 'PENDING'::text)
+                             Buffers: shared hit=1
+                       ->  Index Scan using scheduled_notification_20261102_send_at_idx on scheduled_notification_20261102 scheduled_notification_6 (actual time=0.002..0.002 rows=0 loops=1)
+                             Index Cond: (send_at <= now())
+                             Filter: (status = 'PENDING'::text)
+                             Buffers: shared hit=1
+                       ->  Index Scan using scheduled_notification_20261103_send_at_idx on scheduled_notification_20261103 scheduled_notification_7 (actual time=0.002..0.002 rows=0 loops=1)
+                             Index Cond: (send_at <= now())
+                             Filter: (status = 'PENDING'::text)
+                             Buffers: shared hit=1
+                       ->  Index Scan using scheduled_notification_20261104_send_at_idx on scheduled_notification_20261104 scheduled_notification_8 (actual time=0.002..0.002 rows=0 loops=1)
+                             Index Cond: (send_at <= now())
+                             Filter: (status = 'PENDING'::text)
+                             Buffers: shared hit=1
+                       ->  Index Scan using scheduled_notification_20261105_send_at_idx on scheduled_notification_20261105 scheduled_notification_9 (actual time=0.002..0.002 rows=0 loops=1)
+                             Index Cond: (send_at <= now())
+                             Filter: (status = 'PENDING'::text)
+                             Buffers: shared hit=1
+                       ->  Index Scan using scheduled_notification_20261106_send_at_idx on scheduled_notification_20261106 scheduled_notification_10 (actual time=0.002..0.002 rows=0 loops=1)
+                             Index Cond: (send_at <= now())
+                             Filter: (status = 'PENDING'::text)
+                             Buffers: shared hit=1
+                       ->  Index Scan using scheduled_notification_20261107_send_at_idx on scheduled_notification_20261107 scheduled_notification_11 (actual time=0.002..0.002 rows=0 loops=1)
+                             Index Cond: (send_at <= now())
+                             Filter: (status = 'PENDING'::text)
+                             Buffers: shared hit=1
+                       ->  Index Scan using scheduled_notification_20261108_send_at_idx on scheduled_notification_20261108 scheduled_notification_12 (actual time=0.002..0.002 rows=0 loops=1)
+                             Index Cond: (send_at <= now())
+                             Filter: (status = 'PENDING'::text)
+                             Buffers: shared hit=1
+                       ->  Index Scan using scheduled_notification_20261109_send_at_idx on scheduled_notification_20261109 scheduled_notification_13 (actual time=0.003..0.003 rows=0 loops=1)
+                             Index Cond: (send_at <= now())
+                             Filter: (status = 'PENDING'::text)
+                             Buffers: shared hit=1
+                       ->  Index Scan using scheduled_notification_20261110_send_at_idx on scheduled_notification_20261110 scheduled_notification_14 (actual time=0.002..0.002 rows=0 loops=1)
+                             Index Cond: (send_at <= now())
+                             Filter: (status = 'PENDING'::text)
+                             Buffers: shared hit=1
+                       ->  Index Scan using scheduled_notification_20261111_send_at_idx on scheduled_notification_20261111 scheduled_notification_15 (actual time=0.007..0.007 rows=0 loops=1)
+                             Index Cond: (send_at <= now())
+                             Filter: (status = 'PENDING'::text)
+                             Buffers: shared hit=1
+                       ->  Index Scan using scheduled_notification_20261112_send_at_idx on scheduled_notification_20261112 scheduled_notification_16 (actual time=0.006..0.006 rows=0 loops=1)
+                             Index Cond: (send_at <= now())
+                             Filter: (status = 'PENDING'::text)
+                             Buffers: shared hit=1
+                       ->  Index Scan using scheduled_notification_20261113_send_at_idx on scheduled_notification_20261113 scheduled_notification_17 (actual time=0.002..0.002 rows=0 loops=1)
+                             Index Cond: (send_at <= now())
+                             Filter: (status = 'PENDING'::text)
+                             Buffers: shared hit=1
+                       ->  Index Scan using scheduled_notification_20261114_send_at_idx on scheduled_notification_20261114 scheduled_notification_18 (actual time=0.002..0.002 rows=0 loops=1)
+                             Index Cond: (send_at <= now())
+                             Filter: (status = 'PENDING'::text)
+                             Buffers: shared hit=1
+                       ->  Index Scan using scheduled_notification_20261115_send_at_idx on scheduled_notification_20261115 scheduled_notification_19 (actual time=0.006..0.006 rows=0 loops=1)
+                             Index Cond: (send_at <= now())
+                             Filter: (status = 'PENDING'::text)
+                             Buffers: shared hit=1
+                       ->  Index Scan using scheduled_notification_20261116_send_at_idx on scheduled_notification_20261116 scheduled_notification_20 (actual time=0.007..0.007 rows=0 loops=1)
+                             Index Cond: (send_at <= now())
+                             Filter: (status = 'PENDING'::text)
+                             Buffers: shared hit=1
+                       ->  Index Scan using scheduled_notification_20261117_send_at_idx on scheduled_notification_20261117 scheduled_notification_21 (actual time=0.004..0.004 rows=0 loops=1)
+                             Index Cond: (send_at <= now())
+                             Filter: (status = 'PENDING'::text)
+                             Buffers: shared hit=1
+                       ->  Index Scan using scheduled_notification_20261118_send_at_idx on scheduled_notification_20261118 scheduled_notification_22 (actual time=0.002..0.002 rows=0 loops=1)
+                             Index Cond: (send_at <= now())
+                             Filter: (status = 'PENDING'::text)
+                             Buffers: shared hit=1
+                       ->  Index Scan using scheduled_notification_20261119_send_at_idx on scheduled_notification_20261119 scheduled_notification_23 (actual time=0.002..0.002 rows=0 loops=1)
+                             Index Cond: (send_at <= now())
+                             Filter: (status = 'PENDING'::text)
+                             Buffers: shared hit=1
+                       ->  Index Scan using scheduled_notification_20261120_send_at_idx on scheduled_notification_20261120 scheduled_notification_24 (actual time=0.002..0.002 rows=0 loops=1)
+                             Index Cond: (send_at <= now())
+                             Filter: (status = 'PENDING'::text)
+                             Buffers: shared hit=1
+                       ->  Index Scan using scheduled_notification_20261121_send_at_idx on scheduled_notification_20261121 scheduled_notification_25 (actual time=0.002..0.002 rows=0 loops=1)
+                             Index Cond: (send_at <= now())
+                             Filter: (status = 'PENDING'::text)
+                             Buffers: shared hit=1
+                       ->  Index Scan using scheduled_notification_20261122_send_at_idx on scheduled_notification_20261122 scheduled_notification_26 (actual time=0.006..0.006 rows=0 loops=1)
+                             Index Cond: (send_at <= now())
+                             Filter: (status = 'PENDING'::text)
+                             Buffers: shared hit=1
+                       ->  Index Scan using scheduled_notification_20261123_send_at_idx on scheduled_notification_20261123 scheduled_notification_27 (actual time=0.003..0.003 rows=0 loops=1)
+                             Index Cond: (send_at <= now())
+                             Filter: (status = 'PENDING'::text)
+                             Buffers: shared hit=1
+                       ->  Index Scan using scheduled_notification_20261124_send_at_idx on scheduled_notification_20261124 scheduled_notification_28 (actual time=0.002..0.002 rows=0 loops=1)
+                             Index Cond: (send_at <= now())
+                             Filter: (status = 'PENDING'::text)
+                             Buffers: shared hit=1
+                       ->  Index Scan using scheduled_notification_20261125_send_at_idx on scheduled_notification_20261125 scheduled_notification_29 (actual time=0.002..0.002 rows=0 loops=1)
+                             Index Cond: (send_at <= now())
+                             Filter: (status = 'PENDING'::text)
+                             Buffers: shared hit=1
+                       ->  Index Scan using scheduled_notification_20261126_send_at_idx on scheduled_notification_20261126 scheduled_notification_30 (actual time=0.002..0.002 rows=0 loops=1)
+                             Index Cond: (send_at <= now())
+                             Filter: (status = 'PENDING'::text)
+                             Buffers: shared hit=1
+                       ->  Index Scan using scheduled_notification_20261127_send_at_idx on scheduled_notification_20261127 scheduled_notification_31 (actual time=0.058..0.209 rows=50 loops=1)
+                             Index Cond: (send_at <= now())
+                             Filter: (status = 'PENDING'::text)
+                             Buffers: shared hit=50 read=2
+                             I/O Timings: shared read=0.031
+                       ->  Index Scan using scheduled_notification_default_send_at_idx on scheduled_notification_default scheduled_notification_32 (actual time=0.004..0.004 rows=0 loops=1)
+                             Index Cond: (send_at <= now())
+                             Filter: (status = 'PENDING'::text)
+                             Buffers: shared hit=1
+   ->  Nested Loop (actual time=2.256..6.255 rows=50 loops=1)
+         Buffers: shared hit=336 read=45
+         I/O Timings: shared read=4.949
+         ->  CTE Scan on due (actual time=0.198..0.522 rows=50 loops=1)
+               Buffers: shared hit=179 read=2
+               I/O Timings: shared read=0.031
+         ->  Append (actual time=0.113..0.113 rows=1 loops=50)
+               Buffers: shared hit=157 read=43
+               I/O Timings: shared read=4.918
+               ->  Index Scan using scheduled_notification_20261028_pkey on scheduled_notification_20261028 s_1 (never executed)
+                     Index Cond: ((id = due.id) AND (send_at = due.send_at))
+               ->  Index Scan using scheduled_notification_20261029_pkey on scheduled_notification_20261029 s_2 (never executed)
+                     Index Cond: ((id = due.id) AND (send_at = due.send_at))
+               ->  Index Scan using scheduled_notification_20261030_pkey on scheduled_notification_20261030 s_3 (never executed)
+                     Index Cond: ((id = due.id) AND (send_at = due.send_at))
+               ->  Index Scan using scheduled_notification_20261031_pkey on scheduled_notification_20261031 s_4 (never executed)
+                     Index Cond: ((id = due.id) AND (send_at = due.send_at))
+               ->  Index Scan using scheduled_notification_20261101_pkey on scheduled_notification_20261101 s_5 (never executed)
+                     Index Cond: ((id = due.id) AND (send_at = due.send_at))
+               ->  Index Scan using scheduled_notification_20261102_pkey on scheduled_notification_20261102 s_6 (never executed)
+                     Index Cond: ((id = due.id) AND (send_at = due.send_at))
+               ->  Index Scan using scheduled_notification_20261103_pkey on scheduled_notification_20261103 s_7 (never executed)
+                     Index Cond: ((id = due.id) AND (send_at = due.send_at))
+               ->  Index Scan using scheduled_notification_20261104_pkey on scheduled_notification_20261104 s_8 (never executed)
+                     Index Cond: ((id = due.id) AND (send_at = due.send_at))
+               ->  Index Scan using scheduled_notification_20261105_pkey on scheduled_notification_20261105 s_9 (never executed)
+                     Index Cond: ((id = due.id) AND (send_at = due.send_at))
+               ->  Index Scan using scheduled_notification_20261106_pkey on scheduled_notification_20261106 s_10 (never executed)
+                     Index Cond: ((id = due.id) AND (send_at = due.send_at))
+               ->  Index Scan using scheduled_notification_20261107_pkey on scheduled_notification_20261107 s_11 (never executed)
+                     Index Cond: ((id = due.id) AND (send_at = due.send_at))
+               ->  Index Scan using scheduled_notification_20261108_pkey on scheduled_notification_20261108 s_12 (never executed)
+                     Index Cond: ((id = due.id) AND (send_at = due.send_at))
+               ->  Index Scan using scheduled_notification_20261109_pkey on scheduled_notification_20261109 s_13 (never executed)
+                     Index Cond: ((id = due.id) AND (send_at = due.send_at))
+               ->  Index Scan using scheduled_notification_20261110_pkey on scheduled_notification_20261110 s_14 (never executed)
+                     Index Cond: ((id = due.id) AND (send_at = due.send_at))
+               ->  Index Scan using scheduled_notification_20261111_pkey on scheduled_notification_20261111 s_15 (never executed)
+                     Index Cond: ((id = due.id) AND (send_at = due.send_at))
+               ->  Index Scan using scheduled_notification_20261112_pkey on scheduled_notification_20261112 s_16 (never executed)
+                     Index Cond: ((id = due.id) AND (send_at = due.send_at))
+               ->  Index Scan using scheduled_notification_20261113_pkey on scheduled_notification_20261113 s_17 (never executed)
+                     Index Cond: ((id = due.id) AND (send_at = due.send_at))
+               ->  Index Scan using scheduled_notification_20261114_pkey on scheduled_notification_20261114 s_18 (never executed)
+                     Index Cond: ((id = due.id) AND (send_at = due.send_at))
+               ->  Index Scan using scheduled_notification_20261115_pkey on scheduled_notification_20261115 s_19 (never executed)
+                     Index Cond: ((id = due.id) AND (send_at = due.send_at))
+               ->  Index Scan using scheduled_notification_20261116_pkey on scheduled_notification_20261116 s_20 (never executed)
+                     Index Cond: ((id = due.id) AND (send_at = due.send_at))
+               ->  Index Scan using scheduled_notification_20261117_pkey on scheduled_notification_20261117 s_21 (never executed)
+                     Index Cond: ((id = due.id) AND (send_at = due.send_at))
+               ->  Index Scan using scheduled_notification_20261118_pkey on scheduled_notification_20261118 s_22 (never executed)
+                     Index Cond: ((id = due.id) AND (send_at = due.send_at))
+               ->  Index Scan using scheduled_notification_20261119_pkey on scheduled_notification_20261119 s_23 (never executed)
+                     Index Cond: ((id = due.id) AND (send_at = due.send_at))
+               ->  Index Scan using scheduled_notification_20261120_pkey on scheduled_notification_20261120 s_24 (never executed)
+                     Index Cond: ((id = due.id) AND (send_at = due.send_at))
+               ->  Index Scan using scheduled_notification_20261121_pkey on scheduled_notification_20261121 s_25 (never executed)
+                     Index Cond: ((id = due.id) AND (send_at = due.send_at))
+               ->  Index Scan using scheduled_notification_20261122_pkey on scheduled_notification_20261122 s_26 (never executed)
+                     Index Cond: ((id = due.id) AND (send_at = due.send_at))
+               ->  Index Scan using scheduled_notification_20261123_pkey on scheduled_notification_20261123 s_27 (never executed)
+                     Index Cond: ((id = due.id) AND (send_at = due.send_at))
+               ->  Index Scan using scheduled_notification_20261124_pkey on scheduled_notification_20261124 s_28 (never executed)
+                     Index Cond: ((id = due.id) AND (send_at = due.send_at))
+               ->  Index Scan using scheduled_notification_20261125_pkey on scheduled_notification_20261125 s_29 (never executed)
+                     Index Cond: ((id = due.id) AND (send_at = due.send_at))
+               ->  Index Scan using scheduled_notification_20261126_pkey on scheduled_notification_20261126 s_30 (never executed)
+                     Index Cond: ((id = due.id) AND (send_at = due.send_at))
+               ->  Index Scan using scheduled_notification_20261127_pkey on scheduled_notification_20261127 s_31 (actual time=0.112..0.112 rows=1 loops=50)
+                     Index Cond: ((id = due.id) AND (send_at = due.send_at))
+                     Buffers: shared hit=157 read=43
+                     I/O Timings: shared read=4.918
+               ->  Index Scan using scheduled_notification_20261128_pkey on scheduled_notification_20261128 s_32 (never executed)
+                     Index Cond: ((id = due.id) AND (send_at = due.send_at))
+               ->  Index Scan using scheduled_notification_20261129_pkey on scheduled_notification_20261129 s_33 (never executed)
+                     Index Cond: ((id = due.id) AND (send_at = due.send_at))
+               ->  Seq Scan on scheduled_notification_20261130 s_34 (never executed)
+                     Filter: ((due.id = id) AND (due.send_at = send_at))
+               ->  Seq Scan on scheduled_notification_20261201 s_35 (never executed)
+                     Filter: ((due.id = id) AND (due.send_at = send_at))
+               ->  Seq Scan on scheduled_notification_20261202 s_36 (never executed)
+                     Filter: ((due.id = id) AND (due.send_at = send_at))
+               ->  Seq Scan on scheduled_notification_20261203 s_37 (never executed)
+                     Filter: ((due.id = id) AND (due.send_at = send_at))
+               ->  Seq Scan on scheduled_notification_20261204 s_38 (never executed)
+                     Filter: ((due.id = id) AND (due.send_at = send_at))
+               ->  Seq Scan on scheduled_notification_default s_39 (never executed)
+                     Filter: ((due.id = id) AND (due.send_at = send_at))
+ Planning:
+   Buffers: shared hit=2312 read=35 dirtied=1
+   I/O Timings: shared read=5.201
+ Planning Time: 12.425 ms
+ Execution Time: 9.373 ms
+(277 rows)
+
+ROLLBACK
+=== Q6 insert a scheduled notification (rolled back)
+BEGIN
+                                 QUERY PLAN                                 
+----------------------------------------------------------------------------
+ Insert on scheduled_notification (actual time=0.111..0.111 rows=0 loops=1)
+   Buffers: shared hit=17 read=2 dirtied=3
+   I/O Timings: shared read=0.032
+   ->  Result (actual time=0.056..0.056 rows=1 loops=1)
+         Buffers: shared hit=13 dirtied=1
+ Planning:
+   Buffers: shared hit=5 read=1
+   I/O Timings: shared read=0.018
+ Planning Time: 0.049 ms
+ Execution Time: 0.126 ms
+(10 rows)
+
+ROLLBACK
+=== Q8 support/analytics: how many notifications were scheduled for one past day
+                                                                                     QUERY PLAN                                                                                     
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize GroupAggregate (actual time=65.082..68.057 rows=1 loops=1)
+   Group Key: scheduled_notification.status
+   Buffers: shared hit=2710
+   ->  Gather Merge (actual time=65.064..68.041 rows=3 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=2710
+         ->  Sort (actual time=43.493..43.494 rows=1 loops=3)
+               Sort Key: scheduled_notification.status
+               Sort Method: quicksort  Memory: 25kB
+               Buffers: shared hit=2710
+               Worker 0:  Sort Method: quicksort  Memory: 25kB
+               Worker 1:  Sort Method: quicksort  Memory: 25kB
+               ->  Partial HashAggregate (actual time=43.458..43.459 rows=1 loops=3)
+                     Group Key: scheduled_notification.status
+                     Batches: 1  Memory Usage: 24kB
+                     Buffers: shared hit=2694
+                     Worker 0:  Batches: 1  Memory Usage: 24kB
+                     Worker 1:  Batches: 1  Memory Usage: 24kB
+                     ->  Parallel Append (actual time=5.243..36.920 rows=52080 loops=3)
+                           Buffers: shared hit=2694
+                           Subplans Removed: 38
+                           ->  Parallel Seq Scan on scheduled_notification_20261124 scheduled_notification_1 (actual time=5.241..33.919 rows=52080 loops=3)
+                                 Filter: ((send_at >= date_trunc('day'::text, (now() - '3 days'::interval))) AND (send_at < date_trunc('day'::text, (now() - '2 days'::interval))))
+                                 Buffers: shared hit=2694
+ Planning:
+   Buffers: shared hit=59
+ Planning Time: 0.631 ms
+ Execution Time: 167.228 ms
+(29 rows)
+
+=== Q7 retention: delete notifications older than 30 days (rolled back)
+BEGIN
+                                                            QUERY PLAN                                                             
+-----------------------------------------------------------------------------------------------------------------------------------
+ Delete on scheduled_notification (actual time=333.915..333.917 rows=0 loops=1)
+   Delete on scheduled_notification_20261028 scheduled_notification_1
+   Delete on scheduled_notification_20261029 scheduled_notification_2
+   Delete on scheduled_notification_20261030 scheduled_notification
+   Delete on scheduled_notification_20261031 scheduled_notification
+   Delete on scheduled_notification_20261101 scheduled_notification
+   Delete on scheduled_notification_20261102 scheduled_notification
+   Delete on scheduled_notification_20261103 scheduled_notification
+   Delete on scheduled_notification_20261104 scheduled_notification
+   Delete on scheduled_notification_20261105 scheduled_notification
+   Delete on scheduled_notification_20261106 scheduled_notification
+   Delete on scheduled_notification_20261107 scheduled_notification
+   Delete on scheduled_notification_20261108 scheduled_notification
+   Delete on scheduled_notification_20261109 scheduled_notification
+   Delete on scheduled_notification_20261110 scheduled_notification
+   Delete on scheduled_notification_20261111 scheduled_notification
+   Delete on scheduled_notification_20261112 scheduled_notification
+   Delete on scheduled_notification_20261113 scheduled_notification
+   Delete on scheduled_notification_20261114 scheduled_notification
+   Delete on scheduled_notification_20261115 scheduled_notification
+   Delete on scheduled_notification_20261116 scheduled_notification
+   Delete on scheduled_notification_20261117 scheduled_notification
+   Delete on scheduled_notification_20261118 scheduled_notification
+   Delete on scheduled_notification_20261119 scheduled_notification
+   Delete on scheduled_notification_20261120 scheduled_notification
+   Delete on scheduled_notification_20261121 scheduled_notification
+   Delete on scheduled_notification_20261122 scheduled_notification
+   Delete on scheduled_notification_20261123 scheduled_notification
+   Delete on scheduled_notification_20261124 scheduled_notification
+   Delete on scheduled_notification_20261125 scheduled_notification
+   Delete on scheduled_notification_20261126 scheduled_notification
+   Delete on scheduled_notification_20261127 scheduled_notification
+   Delete on scheduled_notification_20261128 scheduled_notification
+   Delete on scheduled_notification_20261129 scheduled_notification
+   Delete on scheduled_notification_20261130 scheduled_notification
+   Delete on scheduled_notification_20261201 scheduled_notification
+   Delete on scheduled_notification_20261202 scheduled_notification
+   Delete on scheduled_notification_20261203 scheduled_notification
+   Delete on scheduled_notification_20261204 scheduled_notification
+   Delete on scheduled_notification_default scheduled_notification_3
+   Buffers: shared hit=160228 read=3336 dirtied=3336 written=1887
+   I/O Timings: shared read=83.914 write=45.885
+   ->  Append (actual time=2.604..212.611 rows=156892 loops=1)
+         Buffers: shared read=3336 written=1887
+         I/O Timings: shared read=83.914 write=45.885
+         Subplans Removed: 36
+         ->  Seq Scan on scheduled_notification_20261028 scheduled_notification_1 (actual time=2.603..24.028 rows=37793 loops=1)
+               Filter: (send_at < (now() - '29 days'::interval))
+               Buffers: shared read=652
+               I/O Timings: shared read=13.575
+         ->  Seq Scan on scheduled_notification_20261029 scheduled_notification_2 (actual time=0.074..178.409 rows=119099 loops=1)
+               Filter: (send_at < (now() - '29 days'::interval))
+               Rows Removed by Filter: 36521
+               Buffers: shared read=2684 written=1887
+               I/O Timings: shared read=70.339 write=45.885
+         ->  Seq Scan on scheduled_notification_default scheduled_notification_3 (actual time=0.019..0.019 rows=0 loops=1)
+               Filter: (send_at < (now() - '29 days'::interval))
+ Planning:
+   Buffers: shared hit=42
+ Planning Time: 0.721 ms
+ Execution Time: 335.075 ms
+(61 rows)
+
+ROLLBACK

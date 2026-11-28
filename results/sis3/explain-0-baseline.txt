@@ -1,0 +1,178 @@
+=== Q1 user contact data (by primary key)
+                                      QUERY PLAN                                      
+--------------------------------------------------------------------------------------
+ Index Scan using app_user_pkey on app_user (actual time=0.753..0.753 rows=1 loops=1)
+   Index Cond: (user_id = 'u-424242'::text)
+   Buffers: shared read=4
+   I/O Timings: shared read=0.708
+ Planning:
+   Buffers: shared hit=82
+ Planning Time: 0.292 ms
+ Execution Time: 0.834 ms
+(8 rows)
+
+=== Q2 active push tokens of a user
+                                  QUERY PLAN                                   
+-------------------------------------------------------------------------------
+ Gather (actual time=88.668..94.566 rows=1 loops=1)
+   Workers Planned: 2
+   Workers Launched: 2
+   Buffers: shared read=23820
+   I/O Timings: shared read=144.138
+   ->  Parallel Seq Scan on device (actual time=55.361..78.982 rows=0 loops=3)
+         Filter: (active AND (user_id = 'u-424242'::text))
+         Rows Removed by Filter: 500000
+         Buffers: shared read=23820
+         I/O Timings: shared read=144.138
+ Planning:
+   Buffers: shared hit=66
+ Planning Time: 0.131 ms
+ Execution Time: 94.593 ms
+(14 rows)
+
+=== Q3 is this category/channel enabled for the user
+                                                 QUERY PLAN                                                 
+------------------------------------------------------------------------------------------------------------
+ Gather (actual time=1235.799..1237.087 rows=0 loops=1)
+   Workers Planned: 2
+   Workers Launched: 2
+   Buffers: shared read=16780
+   I/O Timings: shared read=3590.631
+   ->  Parallel Seq Scan on preference (actual time=1232.515..1232.517 rows=0 loops=3)
+         Filter: ((user_id = 'u-424242'::text) AND (category = 'promo'::text) AND (channel = 'push'::text))
+         Rows Removed by Filter: 649392
+         Buffers: shared read=16780
+         I/O Timings: shared read=3590.631
+ Planning:
+   Buffers: shared hit=28
+ Planning Time: 0.113 ms
+ Execution Time: 1237.102 ms
+(14 rows)
+
+=== Q4 template text
+                                            QUERY PLAN                                            
+--------------------------------------------------------------------------------------------------
+ Seq Scan on template (actual time=0.767..3.658 rows=1 loops=1)
+   Filter: ((template_id = 'tpl_7'::text) AND (channel = 'push'::text) AND (locale = 'ru'::text))
+   Rows Removed by Filter: 449
+   Buffers: shared read=5 dirtied=5
+   I/O Timings: shared read=3.609
+ Planning:
+   Buffers: shared hit=28
+ Planning Time: 0.172 ms
+ Execution Time: 3.681 ms
+(9 rows)
+
+=== Q5 scheduler: claim up to 50 due notifications (rolled back, so the data does not change)
+BEGIN
+                                                           QUERY PLAN                                                            
+---------------------------------------------------------------------------------------------------------------------------------
+ Update on scheduled_notification s (actual time=1306.622..1307.728 rows=50 loops=1)
+   Buffers: shared hit=28794 read=58839 dirtied=2646 written=2646
+   I/O Timings: shared read=838.754 write=4.761
+   CTE due
+     ->  Limit (actual time=1304.405..1304.834 rows=50 loops=1)
+           Buffers: shared hit=28182 read=58839 dirtied=2645 written=2645
+           I/O Timings: shared read=838.754 write=4.700
+           ->  LockRows (actual time=1272.954..1273.377 rows=50 loops=1)
+                 Buffers: shared hit=28182 read=58839 dirtied=2645 written=2645
+                 I/O Timings: shared read=838.754 write=4.700
+                 ->  Sort (actual time=1272.869..1272.905 rows=50 loops=1)
+                       Sort Key: scheduled_notification.send_at
+                       Sort Method: quicksort  Memory: 3714kB
+                       Buffers: shared hit=28083 read=58839 dirtied=2645 written=2645
+                       I/O Timings: shared read=838.754 write=4.700
+                       ->  Seq Scan on scheduled_notification (actual time=21.295..1263.486 rows=50091 loops=1)
+                             Filter: ((status = 'PENDING'::text) AND (send_at <= now()))
+                             Rows Removed by Filter: 4999909
+                             Buffers: shared hit=28080 read=58839 dirtied=2645 written=2645
+                             I/O Timings: shared read=838.754 write=4.700
+   ->  Nested Loop (actual time=1304.736..1305.428 rows=50 loops=1)
+         Buffers: shared hit=28382 read=58839 dirtied=2645 written=2645
+         I/O Timings: shared read=838.754 write=4.700
+         ->  CTE Scan on due (actual time=1304.658..1305.119 rows=50 loops=1)
+               Buffers: shared hit=28182 read=58839 dirtied=2645 written=2645
+               I/O Timings: shared read=838.754 write=4.700
+         ->  Index Scan using scheduled_notification_pkey on scheduled_notification s (actual time=0.005..0.005 rows=1 loops=50)
+               Index Cond: (id = due.id)
+               Filter: (due.send_at = send_at)
+               Buffers: shared hit=200
+ Planning:
+   Buffers: shared hit=127
+ Planning Time: 0.258 ms
+ Execution Time: 1653.378 ms
+(34 rows)
+
+ROLLBACK
+=== Q6 insert a scheduled notification (rolled back)
+BEGIN
+                                 QUERY PLAN                                 
+----------------------------------------------------------------------------
+ Insert on scheduled_notification (actual time=0.832..0.832 rows=0 loops=1)
+   Buffers: shared hit=16 read=1
+   I/O Timings: shared read=0.671
+   ->  Result (actual time=0.756..0.756 rows=1 loops=1)
+         Buffers: shared hit=12 read=1
+         I/O Timings: shared read=0.671
+ Planning:
+   Buffers: shared hit=5 read=1
+   I/O Timings: shared read=0.064
+ Planning Time: 0.139 ms
+ Execution Time: 0.855 ms
+(11 rows)
+
+ROLLBACK
+=== Q8 support/analytics: how many notifications were scheduled for one past day
+                                                                                  QUERY PLAN                                                                                  
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize GroupAggregate (actual time=619.136..625.691 rows=1 loops=1)
+   Group Key: status
+   Buffers: shared hit=28129 read=58807
+   I/O Timings: shared read=344.658
+   ->  Gather Merge (actual time=619.118..625.670 rows=3 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=28129 read=58807
+         I/O Timings: shared read=344.658
+         ->  Sort (actual time=600.204..600.205 rows=1 loops=3)
+               Sort Key: status
+               Sort Method: quicksort  Memory: 25kB
+               Buffers: shared hit=28129 read=58807
+               I/O Timings: shared read=344.658
+               Worker 0:  Sort Method: quicksort  Memory: 25kB
+               Worker 1:  Sort Method: quicksort  Memory: 25kB
+               ->  Partial HashAggregate (actual time=600.180..600.181 rows=1 loops=3)
+                     Group Key: status
+                     Batches: 1  Memory Usage: 24kB
+                     Buffers: shared hit=28113 read=58807
+                     I/O Timings: shared read=344.658
+                     Worker 0:  Batches: 1  Memory Usage: 24kB
+                     Worker 1:  Batches: 1  Memory Usage: 24kB
+                     ->  Parallel Seq Scan on scheduled_notification (actual time=10.656..587.703 rows=52080 loops=3)
+                           Filter: ((send_at >= date_trunc('day'::text, (now() - '3 days'::interval))) AND (send_at < date_trunc('day'::text, (now() - '2 days'::interval))))
+                           Rows Removed by Filter: 1631253
+                           Buffers: shared hit=28113 read=58807
+                           I/O Timings: shared read=344.658
+ Planning:
+   Buffers: shared hit=14
+ Planning Time: 11.576 ms
+ Execution Time: 626.282 ms
+(32 rows)
+
+=== Q7 retention: delete notifications older than 30 days (rolled back)
+BEGIN
+                                         QUERY PLAN                                         
+--------------------------------------------------------------------------------------------
+ Delete on scheduled_notification (actual time=14083.294..14083.299 rows=0 loops=1)
+   Buffers: shared hit=230794 read=81298 dirtied=72528 written=47682
+   I/O Timings: shared read=6376.716 write=612.253
+   ->  Seq Scan on scheduled_notification (actual time=1.593..7907.478 rows=156066 loops=1)
+         Filter: (send_at < (now() - '29 days'::interval))
+         Rows Removed by Filter: 4893934
+         Buffers: shared hit=5622 read=81298 written=47682
+         I/O Timings: shared read=6376.716 write=612.253
+ Planning Time: 0.099 ms
+ Execution Time: 14083.985 ms
+(10 rows)
+
+ROLLBACK
