@@ -1,0 +1,22 @@
+load stopped at 12:15:53
+12:15:54 not yet delivered: 69
+12:16:00 not yet delivered: 69
+12:16:05 not yet delivered: 69
+12:16:11 not yet delivered: 69
+12:16:16 not yet delivered: 69
+12:16:22 not yet delivered: 69
+12:16:28 not yet delivered: 69
+12:16:33 not yet delivered: 69
+12:16:38 not yet delivered: 69
+12:16:43 not yet delivered: 69
+12:16:49 not yet delivered: 69
+12:16:55 not yet delivered: 69
+12:17:00 not yet delivered: 69
+no progress for 60 s: 69 notification(s) stuck
+  status  | count | p50_s | p95_s | p99_s 
+----------+-------+-------+-------+-------
+ ACCEPTED |    69 |  1.81 |  5.39 |  7.41
+ SENT     |  4961 |  0.74 | 10.87 | 18.40
+ SKIPPED  |    23 |  0.60 |  2.75 | 15.18
+(3 rows)
+

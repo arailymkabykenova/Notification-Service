@@ -35,4 +35,5 @@ spec:
           livenessProbe:
             httpGet: { path: /health/live, port: ops }
             periodSeconds: 10
-            failureThreshold: 3
+            timeoutSeconds: 3
+            failureThreshold: 6

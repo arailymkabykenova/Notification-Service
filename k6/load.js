@@ -28,7 +28,7 @@ export const options = {
       startRate: 20,
       timeUnit: '1s',
       preAllocatedVUs: 100,
-      maxVUs: 600,
+      maxVUs: 300,                 // k6 runs on the same laptop: cap it so the load generator cannot eat the CPU
       stages: [
         { target: 50, duration: '30s' },      // warm-up: JIT, connection pools, cache
         { target: PEAK, duration: '60s' },    // ramp: HPA should start adding pods here

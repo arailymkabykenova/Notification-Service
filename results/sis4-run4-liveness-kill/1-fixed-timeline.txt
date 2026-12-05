@@ -1,0 +1,70 @@
+--- 12:12:15
+kafka-7d466854d5-f7tss              43m   201Mi   
+notification-api-5bc7dd9cd4-9n95v   20m   260Mi   
+redis-5589c4b5fb-gx2sz              19m   113Mi   
+pg sis3-pg-replica-1 cpu=2.16% mem=357.1MiB / 3.828GiB
+pg sis3-pg-primary-1 cpu=53.43% mem=271.6MiB / 3.828GiB
+pg active: on-CPU=1
+pg commits: 4370479
+--- 12:12:24
+kafka-7d466854d5-f7tss   43m   201Mi   
+redis-5589c4b5fb-gx2sz   19m   113Mi   
+pg sis3-pg-replica-1 cpu=3.43% mem=360.4MiB / 3.828GiB
+pg sis3-pg-primary-1 cpu=6.08% mem=272MiB / 3.828GiB
+pg active: on-CPU=1
+pg commits: 4371298
+--- 12:12:31
+kafka-7d466854d5-f7tss                 56m    219Mi   
+notification-api-7c6f4d8d8d-mtjs7      243m   168Mi   
+notification-worker-855d8fc87c-s8tqb   189m   170Mi   
+redis-5589c4b5fb-gx2sz                 24m    113Mi   
+pg sis3-pg-replica-1 cpu=2.89% mem=361MiB / 3.828GiB
+pg sis3-pg-primary-1 cpu=5.92% mem=272.6MiB / 3.828GiB
+pg active: on-CPU=1
+pg commits: 4372461
+--- 12:12:39
+kafka-7d466854d5-f7tss                 56m    219Mi   
+notification-api-7c6f4d8d8d-mtjs7      243m   168Mi   
+notification-worker-855d8fc87c-s8tqb   189m   170Mi   
+redis-5589c4b5fb-gx2sz                 24m    113Mi   
+pg sis3-pg-replica-1 cpu=3.91% mem=361MiB / 3.828GiB
+pg sis3-pg-primary-1 cpu=7.35% mem=273MiB / 3.828GiB
+pg active: on-CPU=1
+pg commits: 4373867
+--- 12:12:47
+kafka-7d466854d5-f7tss                 47m    232Mi   
+notification-api-7c6f4d8d8d-mtjs7      178m   174Mi   
+notification-worker-855d8fc87c-s8tqb   164m   172Mi   
+redis-5589c4b5fb-gx2sz                 22m    113Mi   
+pg sis3-pg-replica-1 cpu=9.26% mem=361.6MiB / 3.828GiB
+pg sis3-pg-primary-1 cpu=16.98% mem=274.8MiB / 3.828GiB
+pg active: on-CPU=1
+pg commits: 4375644
+--- 12:12:55
+kafka-7d466854d5-f7tss                 47m    232Mi   
+notification-api-7c6f4d8d8d-mtjs7      178m   174Mi   
+notification-worker-855d8fc87c-s8tqb   164m   172Mi   
+redis-5589c4b5fb-gx2sz                 22m    113Mi   
+pg sis3-pg-replica-1 cpu=2.34% mem=362.3MiB / 3.828GiB
+pg sis3-pg-primary-1 cpu=48.49% mem=275.8MiB / 3.828GiB
+pg active: on-CPU=1
+pg commits: 4378056
+--- 12:13:08
+kafka-7d466854d5-f7tss                 182m   243Mi   
+notification-api-7c6f4d8d8d-mtjs7      555m   183Mi   
+notification-worker-855d8fc87c-s8tqb   346m   173Mi   
+redis-5589c4b5fb-gx2sz                 115m   114Mi   
+pg sis3-pg-replica-1 cpu=8.99% mem=362.3MiB / 3.828GiB
+pg sis3-pg-primary-1 cpu=5.38% mem=275.9MiB / 3.828GiB
+pg active: IO:WALSync=1 LWLock:WALWrite=2 on-CPU=1
+pg commits: 4378476
+--- 12:13:28
+kafka-7d466854d5-f7tss                 206m   244Mi   
+notification-api-7c6f4d8d8d-mtjs7      422m   233Mi   
+notification-worker-855d8fc87c-s8tqb   373m   174Mi   
+redis-5589c4b5fb-gx2sz                 177m   114Mi   
+pg sis3-pg-replica-1 cpu=6.24% mem=362.4MiB / 3.828GiB
+pg sis3-pg-primary-1 cpu=87.56% mem=276.7MiB / 3.828GiB
+pg active: on-CPU=1
+pg commits: 4378799
+--- 12:13:54

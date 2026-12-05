@@ -42,7 +42,10 @@ public final class OpsServer implements AutoCloseable {
                 respond(exchange, ready ? 200 : 503, ready ? "ready" : "not ready");
             });
             http.createContext("/metrics", exchange -> respond(exchange, 200, metrics.render()));
-            http.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
+            // Dedicated platform threads, NOT the virtual threads that serve the API: under overload the request
+            // threads can starve the scheduler, and a probe that cannot answer gets a healthy-but-busy pod
+            // killed by its liveness probe (measured in experiment 1, run 4). Bulkhead for health checks.
+            http.setExecutor(Executors.newFixedThreadPool(2, Thread.ofPlatform().name("ops-", 0).daemon().factory()));
             http.start();
             return ops;
         } catch (IOException e) {

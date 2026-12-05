@@ -40,11 +40,13 @@ spec:
           readinessProbe:          # Redis + PostgreSQL reachable and not shutting down -> receives traffic
             httpGet: { path: /health/ready, port: ops }
             periodSeconds: 3
-            failureThreshold: 2
+            timeoutSeconds: 2
+            failureThreshold: 3
           livenessProbe:           # JVM alive -> otherwise restart. Does NOT check dependencies on purpose.
             httpGet: { path: /health/live, port: ops }
             periodSeconds: 10
-            failureThreshold: 3
+            timeoutSeconds: 3      # a BUSY pod must not be killed: liveness is for deadlocks, not for slowness
+            failureThreshold: 6    # 60 s without any answer before a restart
           lifecycle:
             # SIGTERM and "remove me from the Service" happen at the same time; wait 5 s so that
             # kube-proxy stops sending us new requests BEFORE the app stops accepting them.
