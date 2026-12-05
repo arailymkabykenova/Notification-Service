@@ -7,7 +7,7 @@
     <groupId>kz.highload</groupId>
     <artifactId>notification-protocol</artifactId>
     <version>1.0.0</version>
-    <name>SIS #3 - Notification Service database tuning</name>
+    <name>SIS #4 - Notification Service scale-out and resilience</name>
 
     <properties>
         <maven.compiler.release>21</maven.compiler.release>
@@ -69,6 +69,17 @@
             <groupId>com.zaxxer</groupId>
             <artifactId>HikariCP</artifactId>
             <version>6.2.1</version>
+        </dependency>
+        <!-- SIS #4: Kafka client + Redis client -->
+        <dependency>
+            <groupId>org.apache.kafka</groupId>
+            <artifactId>kafka-clients</artifactId>
+            <version>3.8.0</version>
+        </dependency>
+        <dependency>
+            <groupId>redis.clients</groupId>
+            <artifactId>jedis</artifactId>
+            <version>5.2.0</version>
         </dependency>
         <!-- HikariCP logs through SLF4J; this binding just keeps the console quiet -->
         <dependency>
