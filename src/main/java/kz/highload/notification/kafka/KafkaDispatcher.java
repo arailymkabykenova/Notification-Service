@@ -49,6 +49,15 @@ import org.apache.kafka.common.serialization.StringDeserializer;
  * (The remaining gap — provider called, pod killed before the status write — is the reason exactly-once
  * delivery to an external system is impossible, lecture 10; the provider-side idempotency key is the fix.)
  *
+ * <b>Two instances per worker pod (SIS #4 fix after experiment 1).</b>
+ * <ul>
+ *   <li>main: topic {@code notifications}, group {@code dispatcher}, FAST path: one attempt per channel;
+ *       a transient failure sends the id to {@code notifications.retry} instead of sleeping in the batch;</li>
+ *   <li>retry: topic {@code notifications.retry}, group {@code dispatcher-retry}, SLOW path: the full SIS #2
+ *       retry policy (5 attempts, exponential backoff with jitter). Only ~2 % of the traffic gets here,
+ *       so its backoff no longer blocks the main stream.</li>
+ * </ul>
+ *
  * <b>Scaling limit.</b> One partition is read by at most one consumer of the group: with 6 partitions, a 7th
  * worker pod gets nothing. Worker scale-out is capped by the partition count.
  */
@@ -61,6 +70,8 @@ public final class KafkaDispatcher implements AutoCloseable {
     private final NotificationRepository repository;
     private final PreferenceStore preferences;
     private final Map<Channel, ChannelSender> senders;
+    private final KafkaNotificationQueue retryTopic;   // null = slow path (this IS the retry consumer)
+    private final String prefix;                        // "" for main, "retry_" for the retry consumer
     private final Metrics metrics;
     private final Clock clock;
     private final ExecutorService workers = Executors.newVirtualThreadPerTaskExecutor();
@@ -71,17 +82,20 @@ public final class KafkaDispatcher implements AutoCloseable {
 
     public KafkaDispatcher(String bootstrapServers, String topic, String groupId,
                            NotificationRepository repository, PreferenceStore preferences,
-                           Map<Channel, ChannelSender> senders, Metrics metrics, Clock clock) {
+                           Map<Channel, ChannelSender> senders, KafkaNotificationQueue retryTopic,
+                           Metrics metrics, Clock clock) {
         this.consumer = new KafkaConsumer<>(consumerConfig(bootstrapServers, groupId));
         this.topic = topic;
         this.repository = repository;
         this.preferences = preferences;
         this.senders = Map.copyOf(senders);
+        this.retryTopic = retryTopic;
+        this.prefix = retryTopic == null ? "retry_" : "";
         this.metrics = metrics;
         this.clock = clock;
-        this.loop = Thread.ofPlatform().name("kafka-dispatcher").unstarted(this::runLoop);
-        metrics.gauge("kafka_assigned_partitions", () -> assignedPartitions);
-        metrics.gauge("kafka_consumer_lag_max", () -> lagMax);
+        this.loop = Thread.ofPlatform().name("kafka-" + groupId).unstarted(this::runLoop);
+        metrics.gauge(prefix + "kafka_assigned_partitions", () -> assignedPartitions);
+        metrics.gauge(prefix + "kafka_consumer_lag_max", () -> lagMax);
     }
 
     static Properties consumerConfig(String bootstrapServers, String groupId) {
@@ -117,7 +131,7 @@ public final class KafkaDispatcher implements AutoCloseable {
                     task.get();                       // handle() never throws: failures are recorded inside
                 }
                 consumer.commitSync();
-                metrics.increment("kafka_batches_committed");
+                metrics.increment(prefix + "kafka_batches_committed");
             }
         } catch (WakeupException shuttingDown) {
             // close() called wakeup(): leave the loop; offsets of finished batches are already committed
@@ -142,40 +156,68 @@ public final class KafkaDispatcher implements AutoCloseable {
         try {
             var found = repository.findById(notificationId);
             if (found.isEmpty()) {
-                metrics.increment("consumer_unknown_id");   // API rolled back after publishing: nothing to send
+                metrics.increment(prefix + "consumer_unknown_id");   // API rolled back after publishing
                 return;
             }
             Notification notification = found.get();
+            boolean retryLater = false;
             for (Channel channel : notification.request().channels()) {
                 NotificationStatus status = notification.deliveries().get(channel);
                 if (status != null && status.isFinal()) {
-                    metrics.increment("consumer_duplicate_skipped");   // redelivery: already done, do not resend
+                    metrics.increment(prefix + "consumer_duplicate_skipped");   // already done: do not resend
                     continue;
                 }
-                route(notification, channel);
+                retryLater |= route(notification, channel);
+            }
+            if (retryLater) {
+                retryTopic.publish(notificationId);   // acked BEFORE this batch's offsets are committed
+                metrics.increment("retry_enqueued");
+                return;
             }
             double ms = Duration.between(notification.createdAt(), clock.instant()).toNanos() / 1e6;
-            metrics.recordMillis("delivery_latency_ms", ms);            // accepted by API -> sent by worker
-            metrics.increment("notifications_processed");
+            metrics.recordMillis(prefix + "delivery_latency_ms", ms);   // accepted by API -> final status
+            metrics.increment(prefix + "notifications_processed");
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } catch (RuntimeException e) {
-            metrics.increment("consumer_errors");                       // e.g. PostgreSQL down
+            metrics.increment(prefix + "consumer_errors");             // e.g. PostgreSQL down
             LOG.warning("cannot process " + notificationId + ": " + e.getMessage());
         }
     }
 
-    private void route(Notification notification, Channel channel) throws InterruptedException {
+    /** @return true if this channel must be tried again later (fast path, transient failure) */
+    private boolean route(Notification notification, Channel channel) throws InterruptedException {
         var request = notification.request();
-        boolean allowed = request.priority() == Priority.HIGH
-                || preferences.isEnabled(request.userId(), request.category(), channel);
+        boolean allowed = request.priority() == Priority.HIGH || checkPreference(request, channel);
         if (!allowed) {
             repository.update(notification.id(), current -> current.withDelivery(channel, NotificationStatus.SKIPPED));
             metrics.increment("deliveries_skipped");
-            return;
+            return false;
         }
-        NotificationStatus result = senders.get(channel).deliverWithPermit(notification);
-        metrics.increment(result == NotificationStatus.SENT ? "deliveries_sent" : "deliveries_failed");
+        ChannelSender sender = senders.get(channel);
+        if (retryTopic == null) {                                 // slow path: full retry policy
+            NotificationStatus result = sender.deliverWithPermit(notification);
+            metrics.increment(result == NotificationStatus.SENT ? "deliveries_sent" : "deliveries_failed");
+            return false;
+        }
+        return switch (sender.attemptOnce(notification)) {      // fast path: one attempt
+            case SENT -> {
+                metrics.increment("deliveries_sent");
+                yield false;
+            }
+            case FAILED -> {
+                metrics.increment("deliveries_failed");
+                yield false;
+            }
+            case RETRY_LATER -> true;
+        };
+    }
+
+    private boolean checkPreference(kz.highload.notification.domain.NotificationRequest request, Channel channel) {
+        long start = System.nanoTime();
+        boolean enabled = preferences.isEnabled(request.userId(), request.category(), channel);
+        metrics.recordMillis("preference_lookup_ms", (System.nanoTime() - start) / 1e6);   // cache vs database
+        return enabled;
     }
 
     /** Graceful shutdown: finish the current batch, commit, leave the group. */

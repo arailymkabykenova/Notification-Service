@@ -48,6 +48,8 @@ import redis.clients.jedis.JedisPoolConfig;
  *                                                        ──► preferences: Redis cache → PostgreSQL replica
  *                                                        ──► ChannelSender: retry(breaker(timeout(provider)))
  *                                                        ──► PostgreSQL (statuses)
+ *                    transient provider failure ──► topic "notifications.retry" ──► retry consumer
+ *                                                   (group "dispatcher-retry", full retry policy)
  *                    DelayedReleaser: due delayed notifications PostgreSQL ──► Kafka
  * </pre>
  *
@@ -63,14 +65,19 @@ public final class ScaleOutNode implements AutoCloseable {
     private final JedisPool redis;
     private final KafkaNotificationQueue kafka;
     private final RestServer rest;               // api only
-    private final KafkaDispatcher dispatcher;    // worker only
+    private final KafkaDispatcher dispatcher;    // worker only: main topic, fast path
+    private final KafkaDispatcher retrier;       // worker only: retry topic, full retry policy
+    private final KafkaNotificationQueue retryTopic;
     private final DelayedReleaser releaser;      // worker only
     private final Map<Channel, ChannelSender> senders;
     private final OpsServer ops;
 
     private ScaleOutNode(ScaleOutConfig config, Databases databases, JedisPool redis, KafkaNotificationQueue kafka,
-                         RestServer rest, KafkaDispatcher dispatcher, DelayedReleaser releaser,
+                         RestServer rest, KafkaDispatcher dispatcher, KafkaDispatcher retrier,
+                         KafkaNotificationQueue retryTopic, DelayedReleaser releaser,
                          Map<Channel, ChannelSender> senders, OpsServer ops) {
+        this.retrier = retrier;
+        this.retryTopic = retryTopic;
         this.config = config;
         this.databases = databases;
         this.redis = redis;
@@ -99,6 +106,8 @@ public final class ScaleOutNode implements AutoCloseable {
 
         RestServer rest = null;
         KafkaDispatcher dispatcher = null;
+        KafkaDispatcher retrier = null;
+        KafkaNotificationQueue retryTopic = null;
         DelayedReleaser releaser = null;
         Map<Channel, ChannelSender> senders = new EnumMap<>(Channel.class);
 
@@ -107,7 +116,11 @@ public final class ScaleOutNode implements AutoCloseable {
                     new RedisIdempotencyStore(redis, cfg.idempotencyTtl()), repository, kafka, clock);
             rest = RestServer.start(cfg.restPort(), service, new JsonCodec());
         } else if ("worker".equals(cfg.mode())) {
-            PreferenceStore database = new PgPreferenceStore(databases.reader());
+            PreferenceStore pg = new PgPreferenceStore(databases.reader());
+            PreferenceStore database = (userId, category, channel) -> {   // counts real database reads
+                metrics.increment("preference_db_reads");
+                return pg.isEnabled(userId, category, channel);
+            };
             PreferenceStore preferences = cfg.cacheEnabled()
                     ? new CachedPreferenceStore(database, redis, cfg.cacheTtlSeconds(),
                             breaker("redis", metrics), metrics)
@@ -121,9 +134,15 @@ public final class ScaleOutNode implements AutoCloseable {
                         deadLetters, channelBreaker));
             }
             metrics.gauge("dead_letters", () -> deadLetters.snapshot().size());
+            String retryName = cfg.kafkaTopic() + ".retry";
+            retryTopic = new KafkaNotificationQueue(cfg.kafkaBootstrap(), retryName, cfg.kafkaSendTimeout(),
+                    delayed, clock, metrics);
             dispatcher = new KafkaDispatcher(cfg.kafkaBootstrap(), cfg.kafkaTopic(), "dispatcher",
-                    repository, preferences, senders, metrics, clock);
+                    repository, preferences, senders, retryTopic, metrics, clock);
+            retrier = new KafkaDispatcher(cfg.kafkaBootstrap(), retryName, "dispatcher-retry",
+                    repository, preferences, senders, null, metrics, clock);
             dispatcher.start();
+            retrier.start();
             releaser = new DelayedReleaser(delayed, kafka, metrics);
             releaser.start();
         } else {
@@ -133,7 +152,7 @@ public final class ScaleOutNode implements AutoCloseable {
         metrics.gauge("cache_enabled", () -> cfg.cacheEnabled() ? 1 : 0);
         OpsServer ops = OpsServer.start(cfg.opsPort(), readiness(databases.writer(), redis), metrics);
         LOG.info(() -> "started APP_MODE=" + cfg.mode() + " (cache " + (cfg.cacheEnabled() ? "on" : "off") + ")");
-        return new ScaleOutNode(cfg, databases, redis, kafka, rest, dispatcher, releaser, senders, ops);
+        return new ScaleOutNode(cfg, databases, redis, kafka, rest, dispatcher, retrier, retryTopic, releaser, senders, ops);
     }
 
     private static CircuitBreaker breaker(String name, Metrics metrics) {
@@ -189,6 +208,12 @@ public final class ScaleOutNode implements AutoCloseable {
         }
         if (dispatcher != null) {
             dispatcher.close();
+        }
+        if (retrier != null) {
+            retrier.close();
+        }
+        if (retryTopic != null) {
+            retryTopic.close();
         }
         senders.values().forEach(ChannelSender::close);
         kafka.close();

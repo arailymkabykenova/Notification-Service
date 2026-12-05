@@ -26,6 +26,17 @@ psql_pg() { docker exec -i "$(pg_container)" psql -U app -d notifications -v ON_
 pods_of() { kubectl -n $NS get pods -l "app=$1" -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}'; }
 metrics_of() { kubectl get --raw "/api/v1/namespaces/$NS/pods/$1:8081/proxy/metrics" 2>/dev/null || echo "(no metrics)"; }
 
+# Clean start for an experiment: a new Kafka pod has empty topics (no backlog left over from the previous run),
+# and restarted api/worker pods start with zeroed counters.
+fresh_start() {
+  kubectl -n $NS rollout restart deployment/kafka
+  kubectl -n $NS rollout status deployment/kafka --timeout=180s
+  kubectl -n $NS rollout restart deployment/notification-api deployment/notification-worker
+  kubectl -n $NS rollout status deployment/notification-api --timeout=240s
+  kubectl -n $NS rollout status deployment/notification-worker --timeout=240s
+  sleep 10   # consumers join the group and get their partitions
+}
+
 case "${1:-help}" in
   check)
     docker version --format 'docker {{.Server.Version}}'
@@ -74,32 +85,27 @@ case "${1:-help}" in
     kubectl -n $NS delete hpa --all --ignore-not-found
     kubectl -n $NS scale deployment notification-api --replicas="${2:-1}"
     kubectl -n $NS scale deployment notification-worker --replicas=1
-    kubectl -n $NS rollout restart deployment/notification-api deployment/notification-worker   # fresh counters
-    kubectl -n $NS rollout status deployment/notification-api --timeout=240s
-    kubectl -n $NS rollout status deployment/notification-worker --timeout=240s ;;
+    fresh_start ;;
 
   hpa)
     kubectl -n $NS scale deployment notification-api --replicas=1
     kubectl -n $NS scale deployment notification-worker --replicas=1
     kubectl apply -f k8s/40-hpa.yaml
-    kubectl -n $NS rollout restart deployment/notification-api deployment/notification-worker
-    kubectl -n $NS rollout status deployment/notification-api --timeout=240s
-    kubectl -n $NS rollout status deployment/notification-worker --timeout=240s
+    fresh_start
     kubectl -n $NS get hpa ;;
 
   cache)
     value=$([ "${2:-on}" = "off" ] && echo false || echo true)
     kubectl -n $NS patch configmap app-config --type merge -p "{\"data\":{\"CACHE_ENABLED\":\"$value\"}}"
-    kubectl -n $NS rollout restart deployment notification-worker
-    kubectl -n $NS rollout status deployment/notification-worker --timeout=240s ;;
+    fresh_start ;;
 
   provider-fail)
     kubectl -n $NS patch configmap app-config --type merge -p "{\"data\":{\"PROVIDER_FAILURE_RATE\":\"${2:?rate}\"}}"
-    kubectl -n $NS rollout restart deployment notification-worker
-    kubectl -n $NS rollout status deployment/notification-worker --timeout=240s ;;
+    fresh_start ;;
 
   load)
     name=${2:?name}; peak=${3:-400}; hold=${4:-90s}
+    started=$(psql_pg -tAc "SELECT now()")
     # timeline: every 5 s the HPA decision and CPU/memory of every pod
     ( while true; do echo "--- $(date +%T)"; kubectl -n $NS get hpa --no-headers 2>/dev/null;
         kubectl -n $NS top pods --no-headers 2>/dev/null; sleep 5; done ) > "$OUT/$name-timeline.txt" 2>&1 &
@@ -108,10 +114,26 @@ case "${1:-help}" in
     docker run --rm -i -v "$PWD/$OUT:/out" grafana/k6 run \
       -e BASE_URL=http://host.docker.internal:30080 -e PEAK="$peak" -e HOLD="$hold" \
       --summary-export="/out/k6-$name.json" - < k6/load.js | tee "$OUT/k6-$name.txt" || true
-    kill $watcher 2>/dev/null || true
     { for p in $(pods_of notification-api) $(pods_of notification-worker); do
         echo "### $p"; metrics_of "$p"; echo; done; } > "$OUT/$name-metrics.txt"
-    echo "results: $OUT/k6-$name.txt  $OUT/$name-timeline.txt  $OUT/$name-metrics.txt" ;;
+    # Drain: how long the workers need, after the load stopped, to finish everything accepted in this run.
+    # Counted in PostgreSQL, so it does not depend on pods that the HPA may remove meanwhile.
+    echo "waiting for the workers to drain the backlog..."
+    { echo "load stopped at $(date +%T)"
+      for i in $(seq 1 120); do
+        left=$(psql_pg -tAc "SELECT count(*) FROM notification WHERE created_at >= '$started' AND status IN ('ACCEPTED','QUEUED')")
+        echo "$(date +%T) not yet delivered: $left"
+        [ "$left" = "0" ] && break
+        sleep 5
+      done
+      psql_pg -c "SELECT status, count(*),
+             round(percentile_cont(0.50) WITHIN GROUP (ORDER BY extract(epoch FROM updated_at - created_at))::numeric, 2) AS p50_s,
+             round(percentile_cont(0.95) WITHIN GROUP (ORDER BY extract(epoch FROM updated_at - created_at))::numeric, 2) AS p95_s,
+             round(percentile_cont(0.99) WITHIN GROUP (ORDER BY extract(epoch FROM updated_at - created_at))::numeric, 2) AS p99_s
+           FROM notification WHERE created_at >= '$started' GROUP BY status"
+    } | tee "$OUT/$name-drain.txt"
+    kill $watcher 2>/dev/null || true
+    echo "results: $OUT/k6-$name.txt  $OUT/$name-timeline.txt  $OUT/$name-metrics.txt  $OUT/$name-drain.txt" ;;
 
   metrics)
     for p in $(pods_of notification-api) $(pods_of notification-worker); do echo "### $p"; metrics_of "$p"; echo; done ;;

@@ -1,0 +1,36 @@
+### notification-api-7cb58bbb79-hbdd2
+cache_enabled 1
+kafka_publish_ms_count 54549
+kafka_publish_ms{q="p50"} 4.53
+kafka_publish_ms{q="p95"} 7.07
+kafka_publish_ms{q="p99"} 8.30
+
+### notification-worker-5d9c5bc778-m2lkp
+cache_coalesced_loads 5
+cache_hits 4632
+cache_misses 21756
+deliveries_sent 35138
+deliveries_skipped 2430
+kafka_batches_committed 298
+notifications_processed 18784
+cache_enabled 1
+circuit_provider_email_opened 0
+circuit_provider_email_rejected 0
+circuit_provider_email_state CLOSED
+circuit_provider_push_opened 0
+circuit_provider_push_rejected 0
+circuit_provider_push_state CLOSED
+circuit_provider_sms_opened 0
+circuit_provider_sms_rejected 0
+circuit_provider_sms_state CLOSED
+circuit_redis_opened 0
+circuit_redis_rejected 0
+circuit_redis_state CLOSED
+dead_letters 0
+kafka_assigned_partitions 4
+kafka_consumer_lag_max 2166.0
+delivery_latency_ms_count 18784
+delivery_latency_ms{q="p50"} 59789.94
+delivery_latency_ms{q="p95"} 101944.28
+delivery_latency_ms{q="p99"} 103240.82
+

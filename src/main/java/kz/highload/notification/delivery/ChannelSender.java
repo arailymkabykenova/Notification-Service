@@ -13,6 +13,7 @@ import kz.highload.notification.domain.NotificationStatus;
 import kz.highload.notification.resilience.CircuitBreaker;
 import kz.highload.notification.resilience.RetryExecutor;
 import kz.highload.notification.resilience.TimeLimiter;
+import kz.highload.notification.resilience.TransientFailureException;
 
 /**
  * One sender per channel = bulkhead (SIS #1): its own queue and its own concurrency limit,
@@ -122,6 +123,38 @@ public final class ChannelSender implements AutoCloseable {
             deadLetters.add(new DeadLetterQueue.DeadLetter(notification.id(), channel, failure.getMessage()));
             record(notification.id(), NotificationStatus.FAILED);
             return NotificationStatus.FAILED;
+        }
+    }
+
+    /** Result of {@link #attemptOnce}. */
+    public enum Attempt { SENT, FAILED, RETRY_LATER }
+
+    /**
+     * SIS #4 fast path for the Kafka worker: ONE attempt, no retry loop, no backoff sleep.
+     * <ul>
+     *   <li>success                         -> SENT (recorded)</li>
+     *   <li>transient failure (503, timeout) -> RETRY_LATER: nothing recorded, the caller hands the
+     *       notification to the retry topic, where the full retry policy runs (slow path)</li>
+     *   <li>circuit open / permanent error  -> FAILED (dead letter, recorded)</li>
+     * </ul>
+     * Why: with retries inline, one 2 % failure made the whole Kafka batch wait up to 1-2 s of backoff
+     * (head-of-line blocking, measured in experiment 1). Now the batch waits only for real sends.
+     */
+    public Attempt attemptOnce(Notification notification) throws InterruptedException {
+        DeliveryMessage message = render(notification);
+        permits.acquire();
+        try {
+            breaker.run(() -> timeLimiter.run(() -> provider.send(message)));
+            record(notification.id(), NotificationStatus.SENT);
+            return Attempt.SENT;
+        } catch (TransientFailureException transientFailure) {
+            return Attempt.RETRY_LATER;
+        } catch (RuntimeException failure) {
+            deadLetters.add(new DeadLetterQueue.DeadLetter(notification.id(), channel, failure.getMessage()));
+            record(notification.id(), NotificationStatus.FAILED);
+            return Attempt.FAILED;
+        } finally {
+            permits.release();
         }
     }
 

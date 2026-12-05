@@ -1,0 +1,74 @@
+### notification-api-7b55484994-dtcgd
+cache_enabled 0
+kafka_publish_ms_count 7444
+kafka_publish_ms{q="p50"} 6.18
+kafka_publish_ms{q="p95"} 31.73
+kafka_publish_ms{q="p99"} 132.48
+
+### notification-api-7b55484994-g4fs5
+cache_enabled 0
+kafka_publish_ms_count 50
+kafka_publish_ms{q="p50"} 7.28
+kafka_publish_ms{q="p95"} 170.37
+kafka_publish_ms{q="p99"} 203.63
+
+### notification-api-7b55484994-nccvm
+cache_enabled 1
+kafka_publish_ms_count 100406
+kafka_publish_ms{q="p50"} 5.86
+kafka_publish_ms{q="p95"} 16.49
+kafka_publish_ms{q="p99"} 42.54
+
+### notification-api-7b55484994-zmhdh
+cache_enabled 0
+kafka_publish_ms_count 44
+kafka_publish_ms{q="p50"} 7.75
+kafka_publish_ms{q="p95"} 141.66
+kafka_publish_ms{q="p99"} 169.37
+
+### notification-worker-74589bd594-mmkvz
+deliveries_sent 39363
+deliveries_skipped 2634
+kafka_batches_committed 209
+notifications_processed 20997
+cache_enabled 0
+circuit_provider_email_opened 0
+circuit_provider_email_rejected 0
+circuit_provider_email_state CLOSED
+circuit_provider_push_opened 0
+circuit_provider_push_rejected 0
+circuit_provider_push_state CLOSED
+circuit_provider_sms_opened 0
+circuit_provider_sms_rejected 0
+circuit_provider_sms_state CLOSED
+dead_letters 0
+kafka_assigned_partitions 2
+kafka_consumer_lag_max 3148.0
+delivery_latency_ms_count 20997
+delivery_latency_ms{q="p50"} 252220.64
+delivery_latency_ms{q="p95"} 263515.68
+delivery_latency_ms{q="p99"} 266181.29
+
+### notification-worker-74589bd594-mtz49
+deliveries_sent 40426
+deliveries_skipped 2765
+kafka_batches_committed 215
+notifications_processed 21593
+cache_enabled 0
+circuit_provider_email_opened 0
+circuit_provider_email_rejected 0
+circuit_provider_email_state CLOSED
+circuit_provider_push_opened 0
+circuit_provider_push_rejected 0
+circuit_provider_push_state CLOSED
+circuit_provider_sms_opened 0
+circuit_provider_sms_rejected 0
+circuit_provider_sms_state CLOSED
+dead_letters 0
+kafka_assigned_partitions 2
+kafka_consumer_lag_max 3837.0
+delivery_latency_ms_count 21593
+delivery_latency_ms{q="p50"} 310667.62
+delivery_latency_ms{q="p95"} 347036.32
+delivery_latency_ms{q="p99"} 347906.47
+

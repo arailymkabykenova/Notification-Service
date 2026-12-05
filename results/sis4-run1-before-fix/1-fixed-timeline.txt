@@ -1,0 +1,222 @@
+--- 10:31:36
+kafka-856d895db8-64z4m                 50m   223Mi   
+notification-api-68fcc8cb5b-j28bd      17m   150Mi   
+notification-worker-85b9b6b66f-274qq   35m   152Mi   
+redis-5589c4b5fb-gx2sz                 10m   10Mi    
+--- 10:31:41
+kafka-856d895db8-64z4m                 88m    225Mi   
+notification-api-68fcc8cb5b-j28bd      27m    152Mi   
+notification-api-7cb58bbb79-hbdd2      464m   144Mi   
+notification-worker-5d9c5bc778-m2lkp   451m   132Mi   
+redis-5589c4b5fb-gx2sz                 16m    11Mi    
+--- 10:31:46
+kafka-856d895db8-64z4m                 88m    225Mi   
+notification-api-68fcc8cb5b-j28bd      27m    152Mi   
+notification-api-7cb58bbb79-hbdd2      464m   144Mi   
+notification-worker-5d9c5bc778-m2lkp   451m   132Mi   
+redis-5589c4b5fb-gx2sz                 16m    11Mi    
+--- 10:31:51
+kafka-856d895db8-64z4m                 88m    225Mi   
+notification-api-7cb58bbb79-hbdd2      464m   144Mi   
+notification-worker-5d9c5bc778-m2lkp   451m   132Mi   
+redis-5589c4b5fb-gx2sz                 16m    11Mi    
+--- 10:31:56
+kafka-856d895db8-64z4m                 61m   228Mi   
+notification-api-7cb58bbb79-hbdd2      19m   145Mi   
+notification-worker-5d9c5bc778-m2lkp   42m   133Mi   
+redis-5589c4b5fb-gx2sz                 9m    11Mi    
+--- 10:32:02
+kafka-856d895db8-64z4m                 61m   228Mi   
+notification-api-7cb58bbb79-hbdd2      19m   145Mi   
+notification-worker-5d9c5bc778-m2lkp   42m   133Mi   
+redis-5589c4b5fb-gx2sz                 9m    11Mi    
+--- 10:32:07
+kafka-856d895db8-64z4m                 61m   228Mi   
+notification-api-7cb58bbb79-hbdd2      19m   145Mi   
+notification-worker-5d9c5bc778-m2lkp   42m   133Mi   
+redis-5589c4b5fb-gx2sz                 9m    11Mi    
+--- 10:32:12
+kafka-856d895db8-64z4m                 35m    233Mi   
+notification-api-7cb58bbb79-hbdd2      189m   171Mi   
+notification-worker-5d9c5bc778-m2lkp   141m   166Mi   
+redis-5589c4b5fb-gx2sz                 11m    11Mi    
+--- 10:32:17
+kafka-856d895db8-64z4m                 35m    233Mi   
+notification-api-7cb58bbb79-hbdd2      189m   171Mi   
+notification-worker-5d9c5bc778-m2lkp   141m   166Mi   
+redis-5589c4b5fb-gx2sz                 11m    11Mi    
+--- 10:32:22
+kafka-856d895db8-64z4m                 35m    233Mi   
+notification-api-7cb58bbb79-hbdd2      189m   171Mi   
+notification-worker-5d9c5bc778-m2lkp   141m   166Mi   
+redis-5589c4b5fb-gx2sz                 11m    11Mi    
+--- 10:32:27
+kafka-856d895db8-64z4m                 50m    237Mi   
+notification-api-7cb58bbb79-hbdd2      207m   179Mi   
+notification-worker-5d9c5bc778-m2lkp   166m   168Mi   
+redis-5589c4b5fb-gx2sz                 18m    11Mi    
+--- 10:32:32
+kafka-856d895db8-64z4m                 50m    237Mi   
+notification-api-7cb58bbb79-hbdd2      207m   179Mi   
+notification-worker-5d9c5bc778-m2lkp   166m   168Mi   
+redis-5589c4b5fb-gx2sz                 18m    11Mi    
+--- 10:32:37
+kafka-856d895db8-64z4m                 50m    237Mi   
+notification-api-7cb58bbb79-hbdd2      207m   179Mi   
+notification-worker-5d9c5bc778-m2lkp   166m   168Mi   
+redis-5589c4b5fb-gx2sz                 18m    11Mi    
+--- 10:32:43
+kafka-856d895db8-64z4m                 44m    245Mi   
+notification-api-7cb58bbb79-hbdd2      204m   178Mi   
+notification-worker-5d9c5bc778-m2lkp   136m   182Mi   
+redis-5589c4b5fb-gx2sz                 17m    12Mi    
+--- 10:32:48
+kafka-856d895db8-64z4m                 44m    245Mi   
+notification-api-7cb58bbb79-hbdd2      204m   178Mi   
+notification-worker-5d9c5bc778-m2lkp   136m   182Mi   
+redis-5589c4b5fb-gx2sz                 17m    12Mi    
+--- 10:32:53
+kafka-856d895db8-64z4m                 44m    245Mi   
+notification-api-7cb58bbb79-hbdd2      204m   178Mi   
+notification-worker-5d9c5bc778-m2lkp   136m   182Mi   
+redis-5589c4b5fb-gx2sz                 17m    12Mi    
+--- 10:32:58
+kafka-856d895db8-64z4m                 43m    248Mi   
+notification-api-7cb58bbb79-hbdd2      204m   178Mi   
+notification-worker-5d9c5bc778-m2lkp   137m   188Mi   
+redis-5589c4b5fb-gx2sz                 22m    13Mi    
+--- 10:33:03
+kafka-856d895db8-64z4m                 43m    248Mi   
+notification-api-7cb58bbb79-hbdd2      204m   178Mi   
+notification-worker-5d9c5bc778-m2lkp   137m   188Mi   
+redis-5589c4b5fb-gx2sz                 22m    13Mi    
+--- 10:33:08
+kafka-856d895db8-64z4m                 43m    248Mi   
+notification-api-7cb58bbb79-hbdd2      204m   178Mi   
+notification-worker-5d9c5bc778-m2lkp   137m   188Mi   
+redis-5589c4b5fb-gx2sz                 22m    13Mi    
+--- 10:33:13
+kafka-856d895db8-64z4m                 52m    250Mi   
+notification-api-7cb58bbb79-hbdd2      296m   188Mi   
+notification-worker-5d9c5bc778-m2lkp   109m   188Mi   
+redis-5589c4b5fb-gx2sz                 26m    15Mi    
+--- 10:33:18
+kafka-856d895db8-64z4m                 52m    250Mi   
+notification-api-7cb58bbb79-hbdd2      296m   188Mi   
+notification-worker-5d9c5bc778-m2lkp   109m   188Mi   
+redis-5589c4b5fb-gx2sz                 26m    15Mi    
+--- 10:33:24
+kafka-856d895db8-64z4m                 52m    250Mi   
+notification-api-7cb58bbb79-hbdd2      296m   188Mi   
+notification-worker-5d9c5bc778-m2lkp   109m   188Mi   
+redis-5589c4b5fb-gx2sz                 26m    15Mi    
+--- 10:33:29
+kafka-856d895db8-64z4m                 56m    252Mi   
+notification-api-7cb58bbb79-hbdd2      214m   188Mi   
+notification-worker-5d9c5bc778-m2lkp   108m   188Mi   
+redis-5589c4b5fb-gx2sz                 28m    17Mi    
+--- 10:33:34
+kafka-856d895db8-64z4m                 56m    252Mi   
+notification-api-7cb58bbb79-hbdd2      214m   188Mi   
+notification-worker-5d9c5bc778-m2lkp   108m   188Mi   
+redis-5589c4b5fb-gx2sz                 28m    17Mi    
+--- 10:33:39
+kafka-856d895db8-64z4m                 56m    252Mi   
+notification-api-7cb58bbb79-hbdd2      214m   188Mi   
+notification-worker-5d9c5bc778-m2lkp   108m   188Mi   
+redis-5589c4b5fb-gx2sz                 28m    17Mi    
+--- 10:33:44
+kafka-856d895db8-64z4m                 51m    253Mi   
+notification-api-7cb58bbb79-hbdd2      223m   193Mi   
+notification-worker-5d9c5bc778-m2lkp   80m    189Mi   
+redis-5589c4b5fb-gx2sz                 29m    19Mi    
+--- 10:33:49
+kafka-856d895db8-64z4m                 51m    253Mi   
+notification-api-7cb58bbb79-hbdd2      223m   193Mi   
+notification-worker-5d9c5bc778-m2lkp   80m    189Mi   
+redis-5589c4b5fb-gx2sz                 29m    19Mi    
+--- 10:33:54
+kafka-856d895db8-64z4m                 51m    253Mi   
+notification-api-7cb58bbb79-hbdd2      223m   193Mi   
+notification-worker-5d9c5bc778-m2lkp   80m    189Mi   
+redis-5589c4b5fb-gx2sz                 29m    19Mi    
+--- 10:33:59
+kafka-856d895db8-64z4m                 53m    254Mi   
+notification-api-7cb58bbb79-hbdd2      231m   195Mi   
+notification-worker-5d9c5bc778-m2lkp   98m    188Mi   
+redis-5589c4b5fb-gx2sz                 32m    22Mi    
+--- 10:34:05
+kafka-856d895db8-64z4m                 53m    254Mi   
+notification-api-7cb58bbb79-hbdd2      231m   195Mi   
+notification-worker-5d9c5bc778-m2lkp   98m    188Mi   
+redis-5589c4b5fb-gx2sz                 32m    22Mi    
+--- 10:34:10
+kafka-856d895db8-64z4m                 53m    254Mi   
+notification-api-7cb58bbb79-hbdd2      231m   195Mi   
+notification-worker-5d9c5bc778-m2lkp   98m    188Mi   
+redis-5589c4b5fb-gx2sz                 32m    22Mi    
+--- 10:34:15
+kafka-856d895db8-64z4m                 50m    255Mi   
+notification-api-7cb58bbb79-hbdd2      216m   197Mi   
+notification-worker-5d9c5bc778-m2lkp   98m    189Mi   
+redis-5589c4b5fb-gx2sz                 31m    24Mi    
+--- 10:34:20
+kafka-856d895db8-64z4m                 50m    255Mi   
+notification-api-7cb58bbb79-hbdd2      216m   197Mi   
+notification-worker-5d9c5bc778-m2lkp   98m    189Mi   
+redis-5589c4b5fb-gx2sz                 31m    24Mi    
+--- 10:34:25
+kafka-856d895db8-64z4m                 50m    255Mi   
+notification-api-7cb58bbb79-hbdd2      201m   197Mi   
+notification-worker-5d9c5bc778-m2lkp   86m    189Mi   
+redis-5589c4b5fb-gx2sz                 29m    26Mi    
+--- 10:34:30
+kafka-856d895db8-64z4m                 50m    255Mi   
+notification-api-7cb58bbb79-hbdd2      201m   197Mi   
+notification-worker-5d9c5bc778-m2lkp   86m    189Mi   
+redis-5589c4b5fb-gx2sz                 29m    26Mi    
+--- 10:34:35
+kafka-856d895db8-64z4m                 50m    255Mi   
+notification-api-7cb58bbb79-hbdd2      201m   197Mi   
+notification-worker-5d9c5bc778-m2lkp   86m    189Mi   
+redis-5589c4b5fb-gx2sz                 29m    26Mi    
+--- 10:34:40
+kafka-856d895db8-64z4m                 48m    256Mi   
+notification-api-7cb58bbb79-hbdd2      204m   196Mi   
+notification-worker-5d9c5bc778-m2lkp   91m    191Mi   
+redis-5589c4b5fb-gx2sz                 29m    28Mi    
+--- 10:34:46
+kafka-856d895db8-64z4m                 48m    256Mi   
+notification-api-7cb58bbb79-hbdd2      204m   196Mi   
+notification-worker-5d9c5bc778-m2lkp   91m    191Mi   
+redis-5589c4b5fb-gx2sz                 29m    28Mi    
+--- 10:34:51
+kafka-856d895db8-64z4m                 48m    256Mi   
+notification-api-7cb58bbb79-hbdd2      204m   196Mi   
+notification-worker-5d9c5bc778-m2lkp   91m    191Mi   
+redis-5589c4b5fb-gx2sz                 29m    28Mi    
+--- 10:34:56
+kafka-856d895db8-64z4m                 55m    256Mi   
+notification-api-7cb58bbb79-hbdd2      212m   196Mi   
+notification-worker-5d9c5bc778-m2lkp   71m    190Mi   
+redis-5589c4b5fb-gx2sz                 30m    32Mi    
+--- 10:35:01
+kafka-856d895db8-64z4m                 55m    256Mi   
+notification-api-7cb58bbb79-hbdd2      212m   196Mi   
+notification-worker-5d9c5bc778-m2lkp   71m    190Mi   
+redis-5589c4b5fb-gx2sz                 30m    32Mi    
+--- 10:35:06
+kafka-856d895db8-64z4m                 55m    256Mi   
+notification-api-7cb58bbb79-hbdd2      212m   196Mi   
+notification-worker-5d9c5bc778-m2lkp   71m    190Mi   
+redis-5589c4b5fb-gx2sz                 30m    32Mi    
+--- 10:35:11
+kafka-856d895db8-64z4m                 56m    258Mi   
+notification-api-7cb58bbb79-hbdd2      168m   195Mi   
+notification-worker-5d9c5bc778-m2lkp   103m   190Mi   
+redis-5589c4b5fb-gx2sz                 34m    33Mi    
+--- 10:35:16
+kafka-856d895db8-64z4m                 56m    258Mi   
+notification-api-7cb58bbb79-hbdd2      168m   195Mi   
+notification-worker-5d9c5bc778-m2lkp   103m   190Mi   
+redis-5589c4b5fb-gx2sz                 34m    33Mi    

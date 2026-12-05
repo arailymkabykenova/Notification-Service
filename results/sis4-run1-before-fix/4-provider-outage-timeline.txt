@@ -1,0 +1,267 @@
+--- 10:44:14
+notification-api      Deployment/notification-api      cpu: 178%/60%   1     4     2     8m52s
+notification-worker   Deployment/notification-worker   cpu: 52%/60%    1     4     2     8m52s
+kafka-856d895db8-64z4m                24m    239Mi   
+notification-api-7b55484994-dtcgd     11m    165Mi   
+notification-api-7b55484994-g4fs5     12m    126Mi   
+notification-api-7b55484994-nccvm     6m     244Mi   
+notification-api-7b55484994-zmhdh     13m    116Mi   
+notification-worker-87f77759c-blgcf   258m   157Mi   
+redis-5589c4b5fb-gx2sz                43m    73Mi    
+--- 10:44:19
+notification-api      Deployment/notification-api      cpu: 178%/60%   1     4     2     8m57s
+notification-worker   Deployment/notification-worker   cpu: 52%/60%    1     4     2     8m57s
+kafka-856d895db8-64z4m              24m   239Mi   
+notification-api-7b55484994-dtcgd   11m   165Mi   
+notification-api-7b55484994-g4fs5   12m   126Mi   
+notification-api-7b55484994-nccvm   6m    244Mi   
+notification-api-7b55484994-zmhdh   13m   116Mi   
+redis-5589c4b5fb-gx2sz              43m   73Mi    
+--- 10:44:25
+notification-api      Deployment/notification-api      cpu: 4%/60%          1     4     4     9m3s
+notification-worker   Deployment/notification-worker   cpu: <unknown>/60%   1     4     2     9m3s
+kafka-856d895db8-64z4m              24m   239Mi   
+notification-api-7b55484994-dtcgd   11m   165Mi   
+notification-api-7b55484994-g4fs5   12m   126Mi   
+notification-api-7b55484994-nccvm   6m    244Mi   
+notification-api-7b55484994-zmhdh   13m   116Mi   
+redis-5589c4b5fb-gx2sz              43m   73Mi    
+--- 10:44:30
+notification-api      Deployment/notification-api      cpu: 4%/60%          1     4     4     9m8s
+notification-worker   Deployment/notification-worker   cpu: <unknown>/60%   1     4     2     9m8s
+kafka-856d895db8-64z4m                 64m    234Mi   
+notification-api-7b55484994-dtcgd      31m    165Mi   
+notification-api-7b55484994-g4fs5      80m    127Mi   
+notification-api-7b55484994-nccvm      18m    243Mi   
+notification-api-7b55484994-zmhdh      95m    127Mi   
+notification-worker-6f4ff95869-68sjf   805m   188Mi   
+notification-worker-6f4ff95869-9cbws   785m   202Mi   
+redis-5589c4b5fb-gx2sz                 108m   74Mi    
+--- 10:44:35
+notification-api      Deployment/notification-api      cpu: 4%/60%          1     4     4     9m13s
+notification-worker   Deployment/notification-worker   cpu: <unknown>/60%   1     4     2     9m13s
+kafka-856d895db8-64z4m                 64m    234Mi   
+notification-api-7b55484994-dtcgd      31m    165Mi   
+notification-api-7b55484994-g4fs5      80m    127Mi   
+notification-api-7b55484994-nccvm      18m    243Mi   
+notification-worker-6f4ff95869-68sjf   805m   188Mi   
+notification-worker-6f4ff95869-9cbws   785m   202Mi   
+redis-5589c4b5fb-gx2sz                 108m   74Mi    
+--- 10:44:40
+notification-api      Deployment/notification-api      cpu: 4%/60%          1     4     4     9m18s
+notification-worker   Deployment/notification-worker   cpu: <unknown>/60%   1     4     2     9m18s
+kafka-856d895db8-64z4m                 64m    234Mi   
+notification-api-7b55484994-dtcgd      86m    165Mi   
+notification-api-7b55484994-g4fs5      111m   129Mi   
+notification-api-7b55484994-nccvm      44m    243Mi   
+notification-worker-6f4ff95869-68sjf   617m   190Mi   
+notification-worker-6f4ff95869-9cbws   679m   199Mi   
+redis-5589c4b5fb-gx2sz                 166m   75Mi    
+--- 10:44:45
+notification-api      Deployment/notification-api      cpu: 4%/60%          1     4     4     9m23s
+notification-worker   Deployment/notification-worker   cpu: <unknown>/60%   1     4     2     9m23s
+kafka-856d895db8-64z4m                 64m    234Mi   
+notification-api-7b55484994-dtcgd      86m    165Mi   
+notification-api-7b55484994-g4fs5      111m   129Mi   
+notification-api-7b55484994-nccvm      44m    243Mi   
+notification-worker-6f4ff95869-68sjf   617m   190Mi   
+notification-worker-6f4ff95869-9cbws   679m   199Mi   
+redis-5589c4b5fb-gx2sz                 166m   75Mi    
+--- 10:44:50
+notification-api      Deployment/notification-api      cpu: 4%/60%          1     4     4     9m28s
+notification-worker   Deployment/notification-worker   cpu: <unknown>/60%   1     4     2     9m28s
+kafka-856d895db8-64z4m                 64m    234Mi   
+notification-api-7b55484994-dtcgd      86m    165Mi   
+notification-api-7b55484994-g4fs5      111m   129Mi   
+notification-api-7b55484994-nccvm      44m    243Mi   
+notification-worker-6f4ff95869-68sjf   617m   190Mi   
+notification-worker-6f4ff95869-9cbws   679m   199Mi   
+redis-5589c4b5fb-gx2sz                 166m   75Mi    
+--- 10:44:55
+notification-api      Deployment/notification-api      cpu: 4%/60%          1     4     4     9m34s
+notification-worker   Deployment/notification-worker   cpu: <unknown>/60%   1     4     2     9m34s
+kafka-856d895db8-64z4m                 69m    235Mi   
+notification-api-7b55484994-dtcgd      55m    165Mi   
+notification-api-7b55484994-g4fs5      159m   131Mi   
+notification-api-7b55484994-nccvm      62m    243Mi   
+notification-worker-6f4ff95869-68sjf   604m   190Mi   
+notification-worker-6f4ff95869-9cbws   648m   202Mi   
+redis-5589c4b5fb-gx2sz                 152m   76Mi    
+--- 10:45:01
+notification-api      Deployment/notification-api      cpu: 4%/60%          1     4     4     9m39s
+notification-worker   Deployment/notification-worker   cpu: <unknown>/60%   1     4     2     9m39s
+kafka-856d895db8-64z4m                 69m    235Mi   
+notification-api-7b55484994-dtcgd      55m    165Mi   
+notification-api-7b55484994-g4fs5      159m   131Mi   
+notification-api-7b55484994-nccvm      62m    243Mi   
+notification-worker-6f4ff95869-68sjf   604m   190Mi   
+notification-worker-6f4ff95869-9cbws   648m   202Mi   
+redis-5589c4b5fb-gx2sz                 152m   76Mi    
+--- 10:45:06
+notification-api      Deployment/notification-api      cpu: 4%/60%          1     4     4     9m44s
+notification-worker   Deployment/notification-worker   cpu: <unknown>/60%   1     4     2     9m44s
+kafka-856d895db8-64z4m                 69m    235Mi   
+notification-api-7b55484994-dtcgd      55m    165Mi   
+notification-api-7b55484994-g4fs5      159m   131Mi   
+notification-api-7b55484994-nccvm      62m    243Mi   
+notification-worker-6f4ff95869-68sjf   604m   190Mi   
+notification-worker-6f4ff95869-9cbws   648m   202Mi   
+redis-5589c4b5fb-gx2sz                 152m   76Mi    
+--- 10:45:11
+notification-api      Deployment/notification-api      cpu: 4%/60%          1     4     4     9m49s
+notification-worker   Deployment/notification-worker   cpu: <unknown>/60%   1     4     2     9m49s
+kafka-856d895db8-64z4m                 86m    235Mi   
+notification-api-7b55484994-dtcgd      40m    165Mi   
+notification-api-7b55484994-g4fs5      80m    133Mi   
+notification-api-7b55484994-nccvm      37m    243Mi   
+notification-worker-6f4ff95869-68sjf   144m   191Mi   
+notification-worker-6f4ff95869-9cbws   112m   202Mi   
+redis-5589c4b5fb-gx2sz                 33m    76Mi    
+--- 10:45:16
+notification-api      Deployment/notification-api      cpu: 4%/60%          1     4     4     9m54s
+notification-worker   Deployment/notification-worker   cpu: <unknown>/60%   1     4     2     9m54s
+kafka-856d895db8-64z4m                 86m    235Mi   
+notification-api-7b55484994-dtcgd      40m    165Mi   
+notification-api-7b55484994-g4fs5      80m    133Mi   
+notification-api-7b55484994-nccvm      37m    243Mi   
+notification-worker-6f4ff95869-68sjf   144m   191Mi   
+notification-worker-6f4ff95869-9cbws   112m   202Mi   
+redis-5589c4b5fb-gx2sz                 33m    76Mi    
+--- 10:45:21
+notification-api      Deployment/notification-api      cpu: 4%/60%          1     4     4     9m59s
+notification-worker   Deployment/notification-worker   cpu: <unknown>/60%   1     4     2     9m59s
+kafka-856d895db8-64z4m                 86m    235Mi   
+notification-api-7b55484994-dtcgd      40m    165Mi   
+notification-api-7b55484994-g4fs5      80m    133Mi   
+notification-api-7b55484994-nccvm      37m    243Mi   
+notification-worker-6f4ff95869-68sjf   144m   191Mi   
+notification-worker-6f4ff95869-9cbws   112m   202Mi   
+redis-5589c4b5fb-gx2sz                 33m    76Mi    
+--- 10:45:26
+notification-api      Deployment/notification-api      cpu: 20%/60%   1     4     3     10m
+notification-worker   Deployment/notification-worker   cpu: 51%/60%   1     4     2     10m
+kafka-856d895db8-64z4m                 81m   231Mi   
+notification-api-7b55484994-dtcgd      44m   165Mi   
+notification-api-7b55484994-g4fs5      83m   133Mi   
+notification-api-7b55484994-nccvm      46m   243Mi   
+notification-worker-6f4ff95869-68sjf   87m   193Mi   
+notification-worker-6f4ff95869-9cbws   95m   203Mi   
+redis-5589c4b5fb-gx2sz                 20m   76Mi    
+--- 10:45:31
+notification-api      Deployment/notification-api      cpu: 20%/60%   1     4     3     10m
+notification-worker   Deployment/notification-worker   cpu: 51%/60%   1     4     2     10m
+kafka-856d895db8-64z4m                 81m   231Mi   
+notification-api-7b55484994-dtcgd      44m   165Mi   
+notification-api-7b55484994-g4fs5      83m   133Mi   
+notification-api-7b55484994-nccvm      46m   243Mi   
+notification-worker-6f4ff95869-68sjf   87m   193Mi   
+notification-worker-6f4ff95869-9cbws   95m   203Mi   
+redis-5589c4b5fb-gx2sz                 20m   76Mi    
+--- 10:45:37
+notification-api      Deployment/notification-api      cpu: 20%/60%   1     4     3     10m
+notification-worker   Deployment/notification-worker   cpu: 51%/60%   1     4     2     10m
+kafka-856d895db8-64z4m                 81m   231Mi   
+notification-api-7b55484994-dtcgd      44m   165Mi   
+notification-api-7b55484994-nccvm      46m   243Mi   
+notification-worker-6f4ff95869-68sjf   87m   193Mi   
+notification-worker-6f4ff95869-9cbws   95m   203Mi   
+redis-5589c4b5fb-gx2sz                 20m   76Mi    
+--- 10:45:42
+notification-api      Deployment/notification-api      cpu: 20%/60%   1     4     3     10m
+notification-worker   Deployment/notification-worker   cpu: 51%/60%   1     4     2     10m
+kafka-856d895db8-64z4m                 102m   227Mi   
+notification-api-7b55484994-dtcgd      80m    166Mi   
+notification-api-7b55484994-nccvm      61m    243Mi   
+notification-worker-6f4ff95869-68sjf   122m   195Mi   
+notification-worker-6f4ff95869-9cbws   101m   203Mi   
+redis-5589c4b5fb-gx2sz                 23m    77Mi    
+--- 10:45:47
+notification-api      Deployment/notification-api      cpu: 20%/60%   1     4     3     10m
+notification-worker   Deployment/notification-worker   cpu: 51%/60%   1     4     2     10m
+kafka-856d895db8-64z4m                 102m   227Mi   
+notification-api-7b55484994-dtcgd      80m    166Mi   
+notification-api-7b55484994-nccvm      61m    243Mi   
+notification-worker-6f4ff95869-68sjf   122m   195Mi   
+notification-worker-6f4ff95869-9cbws   101m   203Mi   
+redis-5589c4b5fb-gx2sz                 23m    77Mi    
+--- 10:45:52
+notification-api      Deployment/notification-api      cpu: 20%/60%   1     4     3     10m
+notification-worker   Deployment/notification-worker   cpu: 51%/60%   1     4     2     10m
+kafka-856d895db8-64z4m                 102m   227Mi   
+notification-api-7b55484994-dtcgd      80m    166Mi   
+notification-api-7b55484994-nccvm      61m    243Mi   
+notification-worker-6f4ff95869-68sjf   122m   195Mi   
+notification-worker-6f4ff95869-9cbws   101m   203Mi   
+redis-5589c4b5fb-gx2sz                 23m    77Mi    
+--- 10:45:57
+notification-api      Deployment/notification-api      cpu: 20%/60%   1     4     3     10m
+notification-worker   Deployment/notification-worker   cpu: 51%/60%   1     4     2     10m
+kafka-856d895db8-64z4m                 84m   226Mi   
+notification-api-7b55484994-dtcgd      77m   166Mi   
+notification-api-7b55484994-nccvm      64m   243Mi   
+notification-worker-6f4ff95869-68sjf   96m   197Mi   
+notification-worker-6f4ff95869-9cbws   85m   203Mi   
+redis-5589c4b5fb-gx2sz                 22m   77Mi    
+--- 10:46:02
+notification-api      Deployment/notification-api      cpu: 20%/60%   1     4     3     10m
+notification-worker   Deployment/notification-worker   cpu: 51%/60%   1     4     2     10m
+kafka-856d895db8-64z4m                 84m   226Mi   
+notification-api-7b55484994-dtcgd      77m   166Mi   
+notification-api-7b55484994-nccvm      64m   243Mi   
+notification-worker-6f4ff95869-68sjf   96m   197Mi   
+notification-worker-6f4ff95869-9cbws   85m   203Mi   
+redis-5589c4b5fb-gx2sz                 22m   77Mi    
+--- 10:46:07
+notification-api      Deployment/notification-api      cpu: 20%/60%   1     4     3     10m
+notification-worker   Deployment/notification-worker   cpu: 51%/60%   1     4     2     10m
+kafka-856d895db8-64z4m                 84m   226Mi   
+notification-api-7b55484994-dtcgd      77m   166Mi   
+notification-api-7b55484994-nccvm      64m   243Mi   
+notification-worker-6f4ff95869-68sjf   96m   197Mi   
+notification-worker-6f4ff95869-9cbws   85m   203Mi   
+redis-5589c4b5fb-gx2sz                 22m   77Mi    
+--- 10:46:12
+notification-api      Deployment/notification-api      cpu: 20%/60%   1     4     3     10m
+notification-worker   Deployment/notification-worker   cpu: 51%/60%   1     4     2     10m
+kafka-856d895db8-64z4m                 89m   215Mi   
+notification-api-7b55484994-dtcgd      78m   166Mi   
+notification-api-7b55484994-nccvm      74m   243Mi   
+notification-worker-6f4ff95869-68sjf   80m   197Mi   
+notification-worker-6f4ff95869-9cbws   98m   204Mi   
+redis-5589c4b5fb-gx2sz                 22m   78Mi    
+--- 10:46:18
+notification-api      Deployment/notification-api      cpu: 20%/60%   1     4     3     10m
+notification-worker   Deployment/notification-worker   cpu: 51%/60%   1     4     2     10m
+kafka-856d895db8-64z4m                 89m   215Mi   
+notification-api-7b55484994-dtcgd      78m   166Mi   
+notification-api-7b55484994-nccvm      74m   243Mi   
+notification-worker-6f4ff95869-68sjf   80m   197Mi   
+notification-worker-6f4ff95869-9cbws   98m   204Mi   
+redis-5589c4b5fb-gx2sz                 22m   78Mi    
+--- 10:46:23
+notification-api      Deployment/notification-api      cpu: 30%/60%   1     4     2     11m
+notification-worker   Deployment/notification-worker   cpu: 35%/60%   1     4     2     11m
+kafka-856d895db8-64z4m                 89m   215Mi   
+notification-api-7b55484994-dtcgd      78m   166Mi   
+notification-api-7b55484994-nccvm      74m   243Mi   
+notification-worker-6f4ff95869-68sjf   80m   197Mi   
+notification-worker-6f4ff95869-9cbws   98m   204Mi   
+redis-5589c4b5fb-gx2sz                 22m   78Mi    
+--- 10:46:28
+notification-api      Deployment/notification-api      cpu: 30%/60%   1     4     2     11m
+notification-worker   Deployment/notification-worker   cpu: 35%/60%   1     4     2     11m
+kafka-856d895db8-64z4m                 82m   190Mi   
+notification-api-7b55484994-dtcgd      52m   167Mi   
+notification-api-7b55484994-nccvm      51m   243Mi   
+notification-worker-6f4ff95869-68sjf   74m   197Mi   
+notification-worker-6f4ff95869-9cbws   72m   204Mi   
+redis-5589c4b5fb-gx2sz                 20m   78Mi    
+--- 10:46:33
+notification-api      Deployment/notification-api      cpu: 30%/60%   1     4     2     11m
+notification-worker   Deployment/notification-worker   cpu: 35%/60%   1     4     2     11m
+kafka-856d895db8-64z4m                 82m   190Mi   
+notification-api-7b55484994-dtcgd      52m   167Mi   
+notification-api-7b55484994-nccvm      51m   243Mi   
+notification-worker-6f4ff95869-68sjf   74m   197Mi   
+notification-worker-6f4ff95869-9cbws   72m   204Mi   
+redis-5589c4b5fb-gx2sz                 20m   78Mi    
