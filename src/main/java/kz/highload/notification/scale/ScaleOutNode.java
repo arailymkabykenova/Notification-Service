@@ -115,7 +115,7 @@ public final class ScaleOutNode implements AutoCloseable {
             var deadLetters = new DeadLetterQueue();
             for (Channel channel : Channel.values()) {
                 var provider = new SimulatedProvider(cfg.providerLatency(), cfg.providerFailureRate(),
-                        RandomGenerator.getDefault());
+                        new java.util.Random());
                 var channelBreaker = breaker("provider_" + channel.name().toLowerCase(Locale.ROOT), metrics);
                 senders.put(channel, new ChannelSender(channel, provider, repository, DeliveryConfig.production(),
                         deadLetters, channelBreaker));

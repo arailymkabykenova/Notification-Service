@@ -18,7 +18,7 @@ public final class RetryExecutor {
     private final RandomGenerator random;
 
     public RetryExecutor(RetryPolicy policy) {
-        this(policy, Sleeper.REAL, RandomGenerator.getDefault());
+        this(policy, Sleeper.REAL, new java.util.Random());
     }
 
     public RetryExecutor(RetryPolicy policy, Sleeper sleeper, RandomGenerator random) {

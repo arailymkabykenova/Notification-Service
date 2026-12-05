@@ -55,7 +55,7 @@ public final class NotificationNode implements AutoCloseable {
         Map<Channel, ChannelSender> senders = new EnumMap<>(Channel.class);
         for (Channel channel : Channel.values()) {
             var provider = new SimulatedProvider(
-                    config.providerLatency(), config.providerFailureRate(), RandomGenerator.getDefault());
+                    config.providerLatency(), config.providerFailureRate(), new java.util.Random());
             senders.put(channel, new ChannelSender(channel, provider, repository, config.delivery(), deadLetters));
         }
         // SIS #3: -Dstorage=postgres plugs the PostgreSQL adapter into the SAME PreferenceStore port.
