@@ -1,155 +1,109 @@
-# SIS #3 — Notification Service: database tuning
+# SIS #4 — Notification Service: scale-out and resilience
 
-Backend for Highloaded Environment · Fall 2026 · Week 13
+Backend for Highloaded Environment · Fall 2026 · Week 14
+
+> **Task:** extend the service with caching, asynchronous processing (Kafka) and resilience patterns,
+> deploy it to Kubernetes with horizontal pod autoscaling, run a load test and submit a bottleneck analysis.
 
 | | |
 |---|---|
-| Measured on | MacBook Air, Apple M-series, 8 cores, 8 GB RAM, macOS 27 — 27 Nov 2026 |
-| Stack | PostgreSQL 16 (primary + asynchronous streaming replica, Docker Desktop), Java 27 (compiled with `release 21`), HikariCP 6.2, pgJDBC 42.7 |
-| Full report | [`docs/SIS3-report.md`](docs/SIS3-report.md) |
-| Previous stage | SIS #2, protocol implementation: [`docs/README_SIS2.md`](docs/README_SIS2.md) |
+| Report (measurements, bottleneck analysis) | [`docs/SIS4-report.md`](docs/SIS4-report.md) |
+| Previous stages | SIS #3 database tuning: [`docs/README_SIS3.md`](docs/README_SIS3.md) · SIS #2 protocol: [`docs/README_SIS2.md`](docs/README_SIS2.md) |
+| Stack | Java 21, Kubernetes (Docker Desktop), Kafka 3.8 (KRaft), Redis 7, PostgreSQL 16 (SIS #3), k6 |
 
-SIS #1 put **users, devices, preferences, templates and scheduled notifications** in PostgreSQL
-(*primary + 2 read replicas, no sharding*; "on cache miss: read replica"; Scheduler with
-`FOR UPDATE SKIP LOCKED`). SIS #2 implemented the service with every store mocked in memory behind
-interfaces. **SIS #3 builds that PostgreSQL part for real and tunes it**:
+## 1. What changed since SIS #3
 
-* schema and indexes designed for the actual workload (queries Q1–Q8);
-* query plans analysed with `EXPLAIN (ANALYZE, BUFFERS)` at every schema change
-  (baseline, after indexes, before and after partitioning);
-* `scheduled_notification` partitioned by day;
-* Dispatcher look-ups routed to a read replica, writes kept on the primary;
-* HikariCP connection pool, size measured (4 / 10 / 32);
-* before/after benchmark with p50/p95/p99, **one change per step**, and an explanation of every gain.
+SIS #2/#3 ran as **one JVM** with an in-memory queue, in-memory idempotency keys and in-memory notifications.
+That cannot be scaled out: a second copy would have its own keys and its own queue. SIS #4 splits the
+service into two **stateless** tiers and moves all shared state out of the JVM:
 
----
+```
+                       k6 (load)                                    Kubernetes namespace sis4
+                          │  POST /v1/notifications
+                          ▼
+              Service notification-api (NodePort 30080)
+                          │  balances over READY pods
+          ┌───────────────┼───────────────┐
+          ▼               ▼               ▼
+      api pod         api pod   ...   api pod        ← HPA: 1..4 pods by CPU
+          │ 1. idempotency key  SET NX ─────────────► Redis
+          │ 2. notification row INSERT ─────────────► PostgreSQL primary   (outside the cluster, SIS #3)
+          │ 3. publish id, wait for ack ────────────► Kafka topic "notifications" (4 partitions)
+          │ 4. 202 Accepted                                     │
+                                                                │ consumer group "dispatcher"
+                                      ┌─────────────────────────┼─────────────┐
+                                      ▼                         ▼             ▼
+                                 worker pod                worker pod   ...           ← HPA: 1..4 pods
+                                      │ preferences: Redis cache ──miss──► PostgreSQL replica
+                                      │ send: retry( circuit breaker( timeout( provider ) ) )
+                                      │ statuses ─────────────────────────► PostgreSQL primary
+                                      │ commit Kafka offset AFTER the work (at-least-once)
+```
 
-## 1. Results
+| Requirement | Where |
+|---|---|
+| **Caching** | `cache/CachedPreferenceStore`: Redis cache-aside in front of the SIS #3 preference query, TTL with jitter, single-flight stampede protection, circuit breaker → falls back to PostgreSQL |
+| **Asynchronous processing (Kafka)** | `kafka/KafkaNotificationQueue` (API publishes, waits for `acks=all`), `kafka/KafkaDispatcher` (worker consumer group, manual commit after processing, idempotent consumer), `kafka/DelayedReleaser` (future `send_at` via PostgreSQL + `FOR UPDATE SKIP LOCKED`) |
+| **Resilience patterns** | `resilience/CircuitBreaker` (new) around every provider and around Redis; from SIS #2: timeouts, retries with backoff + jitter, bulkhead per channel, dead-letter queue; load shedding: 503 + `Retry-After` when Kafka/Redis/PostgreSQL is unavailable; probes + graceful shutdown |
+| **Shared state for scale-out** | `cache/RedisIdempotencyStore` (keys shared by all API pods), `db/PgNotificationRepository` (notifications shared by API and workers, atomic update with `SELECT … FOR UPDATE`) |
+| **Kubernetes + HPA** | `k8s/`: Deployments with requests/limits, startup/readiness/liveness probes, `preStop` + graceful shutdown, ConfigMap + Secret, HPA (`autoscaling/v2`, CPU 60 %, scale-up/scale-down behaviour) |
+| **Load test** | `k6/load.js`: open-model ramp (`ramping-arrival-rate`), skewed users (80 % of requests to 20 k "hot" users) |
+| **Bottleneck analysis** | `docs/SIS4-report.md`, raw data in `results/sis4/` |
 
-Benchmark (`DbBenchmark`): 16 Dispatcher threads + 1 Scheduler thread, 10 s warm-up, 30 s measured.
-Data: 1 M users, 1.5 M devices, ~2 M preference rows, ~5 M scheduled notifications.
-"Delivery" = the four look-ups (Q1–Q4) the Dispatcher needs to send one notification. Latency in ms.
-Raw output: [`results/sis3/benchmark.md`](results/sis3/benchmark.md).
+Unchanged: `NotificationService`, the REST contract, validation, retries/timeouts. They depend only on the
+ports (`IdempotencyStore`, `NotificationRepository`, `NotificationQueue`, `PreferenceStore`), so the new
+Redis/PostgreSQL/Kafka adapters plug in without touching them. Running without `APP_MODE` still starts the
+SIS #2/#3 single-JVM version.
 
-| Step | Change | deliveries/s | p50 | p95 | p99 |
-|---|---|---:|---:|---:|---:|
-| 0 | naive schema (PK only), new connection per query, all on primary | 20 | 807 | 1 153 | 1 251 |
-| 1 | + indexes | 116 | 53.9 | 101.5 | 148.2 |
-| 2 | + HikariCP pool 4 | 4 462 | 0.80 | 18.63 | 41.36 |
-| 2 | + HikariCP pool 10 | 6 464 | 1.38 | 7.77 | 20.60 |
-| 2 | + HikariCP pool 32 | **7 826** | 1.72 | **2.55** | **3.95** |
-| 3 | + Dispatcher reads on replica (pool 10) | 6 071 | 1.55 | 7.03 | 13.05 |
-| 4 | + `scheduled_notification` partitioned by day (pool 10, replica) | 5 005 | 1.78 | 8.43 | 15.57 |
-
-**Overall: 20 → 7 826 deliveries/s, p99 1 251 → 3.95 ms.**
-
-Single queries, `EXPLAIN ANALYZE` ([`results/sis3/explain-*.txt`](results/sis3/)):
-
-| Query | Before | After | Why |
-|---|---:|---:|---|
-| Q3 preference check | 1 237 ms | 0.031 ms | Seq Scan → Index Only Scan |
-| Q2 push tokens | 94.6 ms | 0.057 ms | Seq Scan → Index Only Scan |
-| Q5 scheduler claim 50 | 1 653 ms | 2.75 ms | Seq Scan + Sort → partial index, already sorted |
-| Q8 one past day | 611–1 980 ms | 167 ms | partition pruning |
-| Q7 delete > 29 days | 10–17 s | 0.34 s | only old partitions touched |
-| delete one day | 252 ms (`DELETE`) | ≈ 28 ms (`DETACH` + `DROP`) | whole partition dropped |
-
-What each step did (details in the [report](docs/SIS3-report.md#6-explanation-of-every-gain-and-every-loss)):
-
-1. **Indexes.** Benchmark p50: Q2 push tokens 467 → 13 ms, Q3 preference 264 → 12.6 ms, Scheduler
-   5.2 s → 19 ms. A full table scan over millions of rows becomes a B-tree lookup; the indexes are
-   covering (`INCLUDE`) and partial (`WHERE`), so PostgreSQL answers from the index alone. The ~13 ms left
-   per query is the cost of opening a connection (the queries themselves now take < 0.5 ms).
-2. **Connection pool.** No TCP handshake + backend process fork + authentication per query:
-   116 → 7 826 deliveries/s (×67). Best size here was 32: the benchmark has 16 worker threads + 1 scheduler,
-   so with 32 connections no thread ever waits for one (pool 4: p99 41 ms, mostly waiting).
-   HikariCP's rule of thumb (cores × 2 = 16 here) is a starting point; the right size has to be measured.
-3. **Read replica.** Primary freed from reads: delivery p99 20.6 → 13.1 ms, Scheduler p50 9.4 → 3.8 ms
-   (both with pool 10). No throughput gain, because primary, replica and benchmark share one laptop.
-   Replication is asynchronous ⇒ lag ⇒ read-your-own-writes and all writes stay on the primary.
-4. **Partitioning.** No gain on the hot path (the Scheduler now checks one small index per partition:
-   p50 3.8 → 7.2 ms), but a one-day query reads one partition instead of the whole table, and 30-day
-   retention becomes `DROP` of a partition instead of a large `DELETE` that leaves dead rows for VACUUM.
-
-Order followed, as in lecture 7: indexes → pool → replicas → partitions. Sharding is not needed
-(SIS #1: ~50 GB fits one primary).
-
-## 2. Workload
-
-| # | Query | Kind | Index |
-|---|---|---|---|
-| Q1 | user contact by `user_id` | read, every delivery | primary key |
-| Q2 | active push tokens of a user | read, every delivery | `device (user_id) INCLUDE (platform, push_token) WHERE active` |
-| Q3 | is `(user, category, channel)` enabled | read, every delivery | `UNIQUE preference (user_id, category, channel) INCLUDE (enabled)` |
-| Q4 | template by `(template_id, channel, locale)` | read, every delivery | `UNIQUE template (template_id, channel, locale)` (natural key; 450 rows) |
-| Q5 | Scheduler: claim ≤ 50 due notifications (`FOR UPDATE SKIP LOCKED`) | write, every 100 ms | `scheduled_notification (send_at) WHERE status = 'PENDING'` |
-| Q6 | insert scheduled notification | write, 1 per 10 deliveries | — |
-| Q7 | delete older than 30 days | write, daily | partitions (`DROP`) |
-| Q8 | notifications of one day | read, rare | partitions (pruning) |
-
-## 3. Run it
-
-Requirements: Docker Desktop (≥ 4 GB memory), Maven, Java 21+.
+## 2. Run it (Docker Desktop with Kubernetes enabled, ≥ 6 GB memory for Docker)
 
 ```bash
-docker compose up -d pg-primary pg-replica   # primary localhost:5432, replica localhost:5433
-./sis3.sh lag                                # replica must show "streaming"
-./sis3.sh all                                # whole experiment, ~10 min -> results/sis3/
+./sis4.sh check            # docker, kubectl, mvn, node "docker-desktop Ready"
+./sis4.sh db               # PostgreSQL :5432/:5433 (reuses the SIS #3 data) + SIS #4 tables
+./sis4.sh build            # compile + image sis4-notification:1.0
+./sis4.sh metrics-server   # CPU metrics for HPA / kubectl top
+./sis4.sh deploy           # redis, kafka, api, worker, HPA
+./sis4.sh status
+curl -s -X POST localhost:30080/v1/notifications -H 'Content-Type: application/json' -H 'Idempotency-Key: demo-1' \
+  -d '{"user_id":"u-42","category":"promo","template_id":"tpl_1","channels":["push","email"],"priority":"low"}'
 ```
 
-Single steps: `./sis3.sh schema | seed | indexes | partition | retention | explain <name> | bench <name> [--pooled=true|false --pool-size=N --reads=primary|replica]`.
-Smaller data set: `USERS=500000 ./sis3.sh all`.
+## 3. Experiments (each one command; results in `results/sis4/`)
 
-The service itself with the PostgreSQL adapter:
+| # | Question | Commands |
+|---|---|---|
+| 1 | Where does ONE api pod + ONE worker saturate? | `./sis4.sh fixed 1` → `./sis4.sh load 1-fixed 400` |
+| 2 | Does HPA scale out, and does p99 recover? | `./sis4.sh hpa` → `./sis4.sh load 2-hpa 400` |
+| 3 | What does the cache buy? | `./sis4.sh cache off` → `./sis4.sh load 3-cache-off 400` → `./sis4.sh cache on` (compare with 2) |
+| 4 | Provider outage: does the circuit breaker fail fast? | `./sis4.sh provider-fail 1.0` → `./sis4.sh load 4-provider-outage 100 30s` → `./sis4.sh provider-fail 0.02` |
+| 5 | Redis outage during load | `./sis4.sh load 5-redis-outage 150 60s`, during the hold in a 2nd terminal: `kubectl -n sis4 scale deploy redis --replicas=0`, 20 s later `--replicas=1` |
 
-```bash
-mvn compile exec:java -Dstorage=postgres     # REST :8080, gRPC :9090
-```
+Every `load` run writes the k6 summary (`k6-NAME.txt/.json`), a 5-second timeline of HPA decisions and pod
+CPU/memory (`NAME-timeline.txt`) and the `/metrics` of every pod (`NAME-metrics.txt`: cache hits/misses,
+circuit-breaker states, delivery latency p50/p95/p99, consumer lag, assigned partitions).
 
-With `-Dstorage=postgres`, `PgPreferenceStore` replaces `InMemoryPreferenceStore` behind the same
-`PreferenceStore` port, so the Dispatcher reads opt-outs from PostgreSQL. The other SIS #2 stores
-(notification repository, idempotency keys, queue) stay in memory: in SIS #1 they belong to Cassandra,
-Redis and Kafka, not to PostgreSQL.
-
-`docker-compose.yml` also defines a PgBouncer service (port 6432, transaction mode). It is optional and
-was **not** part of the measured runs; the measured pool is HikariCP.
-
-## 4. What was added for SIS #3
+## 4. Project layout (new in SIS #4)
 
 ```
-docker-compose.yml              PostgreSQL primary + streaming replica (+ optional PgBouncer)
-sis3.sh                         one command per experiment step
-db/
-  01_schema.sql                 naive schema (the BEFORE state)
-  02_seed.sql                   ~10 M rows generated in SQL (generate_series)
-  03_indexes.sql                indexes, one per query that needs one, with reasons
-  04_partitioning.sql           scheduled_notification -> daily RANGE partitions
-  05_retention.sql              DELETE vs DETACH + DROP PARTITION
-  explain.sql                   EXPLAIN (ANALYZE, BUFFERS) of Q1–Q8
-  docker/primary-init.sh        allows replication connections
-src/main/java/kz/highload/notification/db/
-  DbConfig.java                 URLs, pooled or not, pool size, reads on replica or primary
-  Databases.java                writer() = primary, reader() = replica or primary; HikariCP or no pool
-  PgPreferenceStore.java        PostgreSQL adapter for the PreferenceStore port (Q3)
-  PgRecipientDirectory.java     Q1, Q2, Q4
-  PgScheduleStore.java          Q5 (FOR UPDATE SKIP LOCKED), Q6
-  DbBenchmark.java              the workload replay, p50/p95/p99 per query
-NotificationNode.java           -Dstorage=postgres switches the adapter (one place, composition root)
-pom.xml                         + postgresql, HikariCP, slf4j-nop
-results/sis3/                   benchmark.md, explain-*.txt, retention.txt
-docs/SIS3-report.md             full report: method, results, explanation of every gain and loss
+Dockerfile, .dockerignore       image from classes compiled on the host (no Maven inside Docker)
+sis4.sh                         deployment + experiments
+k8s/00..40-*.yaml               namespace, config+secret, redis, kafka, api (+NodePort), worker, HPA
+k6/load.js                      load test
+db/06_sis4_schema.sql           notification + delayed_notification tables
+src/main/java/kz/highload/notification/
+  scale/ScaleOutNode, ScaleOutConfig    composition root for APP_MODE=api|worker, env configuration
+  kafka/KafkaNotificationQueue, KafkaDispatcher, DelayedReleaser
+  cache/CachedPreferenceStore, RedisIdempotencyStore
+  db/PgNotificationRepository, PgDelayedStore
+  resilience/CircuitBreaker, CircuitOpenException
+  ops/OpsServer (/health/live, /health/ready, /metrics on :8081), Metrics
+  delivery/ChannelSender               + circuit breaker, synchronous deliver() for the Kafka worker
+  core/DependencyUnavailableException  -> 503 + Retry-After
 ```
 
-Unchanged from SIS #2: REST/gRPC transport, `NotificationService`, `Dispatcher`, resilience. They only
-know the interfaces, which is why the database could be added without touching them.
+## 5. Use of AI
 
-## 5. Limits of this measurement
-
-* Primary, replica and benchmark share one laptop: the replica can only move load, not add capacity.
-* Docker Desktop on macOS runs PostgreSQL in a VM; every query also crosses its port forwarding.
-* 30-second runs have noise, so p95/p99 are compared rather than max values.
-* Step 1 (no pool) logged failed connection attempts (`errors` in `benchmark.md`): opening and closing
-  ~500 connections/s exhausts macOS's ephemeral ports (closed sockets stay in TIME_WAIT). Only successful
-  queries are in the latencies; a 12 s re-run without a pool had no errors. One more argument for pooling.
-
-Full list in the [report](docs/SIS3-report.md#8-threats-to-validity).
+Generative AI (Claude) was used, as allowed by the course policy (Level D), to generate and review code,
+Kubernetes manifests, the k6 script and drafts of the documentation, and to explain concepts while working.
+Every design decision, the experiments and the measured numbers were run, checked and analysed by the author,
+who can explain each part of the solution.
