@@ -7,6 +7,6 @@ package kz.highload.notification.core;
 public class QueueFullException extends RuntimeException {
 
     public QueueFullException() {
-        super("notification queue is full, retry later");
+        super("cannot enqueue the notification (queue full or broker unavailable), retry later");
     }
 }

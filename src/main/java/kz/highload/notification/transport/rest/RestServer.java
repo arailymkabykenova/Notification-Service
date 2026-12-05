@@ -46,4 +46,13 @@ public final class RestServer implements AutoCloseable {
         server.stop(0);
         executor.shutdownNow();
     }
+
+    /**
+     * SIS #4 graceful shutdown: stop accepting new connections, give requests already in progress
+     * up to {@code drainSeconds} to finish, then stop.
+     */
+    public void closeGracefully(int drainSeconds) {
+        server.stop(drainSeconds);
+        executor.shutdown();
+    }
 }

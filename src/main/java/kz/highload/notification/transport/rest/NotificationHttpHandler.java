@@ -5,6 +5,7 @@ import com.sun.net.httpserver.HttpHandler;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.util.List;
+import kz.highload.notification.core.DependencyUnavailableException;
 import kz.highload.notification.core.IdempotencyConflictException;
 import kz.highload.notification.core.NotificationNotFoundException;
 import kz.highload.notification.core.NotificationService;
@@ -66,6 +67,10 @@ final class NotificationHttpHandler implements HttpHandler {
         } catch (QueueFullException overloaded) {
             exchange.getResponseHeaders().set("Retry-After", RETRY_AFTER_SECONDS);
             respondError(exchange, 503, "overloaded", overloaded.getMessage(), List.of());
+        } catch (DependencyUnavailableException down) {
+            // SIS #4: Redis / PostgreSQL / Kafka is down -> shed the request, the client retries later
+            exchange.getResponseHeaders().set("Retry-After", RETRY_AFTER_SECONDS);
+            respondError(exchange, 503, "dependency_unavailable", down.getMessage(), List.of());
         }
     }
 
@@ -74,6 +79,9 @@ final class NotificationHttpHandler implements HttpHandler {
             respondJson(exchange, 200, RestMapper.toBody(service.get(notificationId)));
         } catch (NotificationNotFoundException missing) {
             respondError(exchange, 404, "not_found", missing.getMessage(), List.of());
+        } catch (DependencyUnavailableException down) {
+            exchange.getResponseHeaders().set("Retry-After", RETRY_AFTER_SECONDS);
+            respondError(exchange, 503, "dependency_unavailable", down.getMessage(), List.of());
         }
     }
 
