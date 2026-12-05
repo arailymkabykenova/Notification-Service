@@ -103,7 +103,7 @@ src/main/java/kz/highload/notification/
 
 ## 5. Use of AI
 
-Generative AI (Claude) was used, as allowed by the course policy (Level D), to review code,
+Generative AI (Claude) was used, as allowed by the course policy (Level D), to generate and review code,
 Kubernetes manifests, the k6 script and drafts of the documentation, and to explain concepts while working.
 Every design decision, the experiments and the measured numbers were run, checked and analysed by the author,
 who can explain each part of the solution.
