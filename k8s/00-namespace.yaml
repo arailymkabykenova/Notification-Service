@@ -1,0 +1,5 @@
+# Everything of SIS #4 lives in its own namespace: `kubectl delete namespace sis4` removes it all.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sis4

@@ -1,0 +1,39 @@
+# Configuration shared by the API and worker pods. Every experiment of SIS #4 is a change here
+# (or `kubectl set env`), never a code change: same image, different behaviour.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: sis4
+data:
+  # PostgreSQL runs OUTSIDE the cluster (docker compose, SIS #3 set-up). From a pod on Docker Desktop,
+  # the laptop is reachable as host.docker.internal. Stateful systems outside, stateless pods inside.
+  DB_PRIMARY_URL: "jdbc:postgresql://host.docker.internal:5432/notifications"
+  DB_REPLICA_URL: "jdbc:postgresql://host.docker.internal:5433/notifications"
+  DB_POOL_SIZE: "10"
+  DB_READS_ON_REPLICA: "true"
+  # Redis and Kafka run inside the cluster as single-replica Deployments (k8s/20-*, 21-*)
+  REDIS_HOST: "redis"
+  REDIS_PORT: "6379"
+  KAFKA_BOOTSTRAP: "kafka:9092"
+  KAFKA_TOPIC: "notifications"
+  KAFKA_SEND_TIMEOUT_MS: "2000"
+  # cache experiment: "true" / "false"
+  CACHE_ENABLED: "true"
+  CACHE_TTL_SECONDS: "300"
+  # simulated providers (APNs/FCM, SES, Twilio): latency and share of 503 answers
+  PROVIDER_LATENCY_MS: "50"
+  PROVIDER_FAILURE_RATE: "0.02"
+  DRAIN_SECONDS: "5"
+---
+# Credentials are a Secret, not part of the ConfigMap. (In a real cluster this would come from a vault;
+# a Secret is only base64-encoded, not encrypted.)
+apiVersion: v1
+kind: Secret
+metadata:
+  name: db-credentials
+  namespace: sis4
+type: Opaque
+stringData:
+  DB_USER: "app"
+  DB_PASSWORD: "app"

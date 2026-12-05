@@ -1,0 +1,53 @@
+# Horizontal Pod Autoscalers. They need metrics-server (./sis4.sh metrics-server).
+#
+# desiredReplicas = ceil( currentReplicas × currentCPU / targetCPU )
+# CPU is measured as a percentage of the pod's REQUEST (250m): 60 % = 150 millicores on average.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: notification-api
+  namespace: sis4
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: notification-api
+  minReplicas: 1
+  maxReplicas: 4                   # 8 GB laptop: 4 × 512 Mi is the memory budget for the API tier
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 60 }
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0          # react at once to a spike
+      policies:
+        - { type: Pods, value: 2, periodSeconds: 15 }   # at most +2 pods every 15 s
+    scaleDown:
+      stabilizationWindowSeconds: 60         # wait 60 s of low load before removing pods (no flapping)
+      policies:
+        - { type: Pods, value: 1, periodSeconds: 30 }
+---
+# Workers: CPU is a rough signal for a queue consumer (the honest signal is consumer lag, which needs an
+# external-metrics adapter such as KEDA). maxReplicas = number of partitions: a 5th pod would sit idle.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: notification-worker
+  namespace: sis4
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: notification-worker
+  minReplicas: 1
+  maxReplicas: 4
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 60 }
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 60

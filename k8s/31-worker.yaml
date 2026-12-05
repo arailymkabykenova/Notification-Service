@@ -1,0 +1,38 @@
+# The worker tier: Kafka consumers (consumer group "dispatcher") that send the notifications.
+# No Service: nobody calls the workers; they pull work from Kafka.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notification-worker
+  namespace: sis4
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: notification-worker }
+  template:
+    metadata:
+      labels: { app: notification-worker }
+    spec:
+      terminationGracePeriodSeconds: 45     # finish the current Kafka batch and commit before being killed
+      containers:
+        - name: worker
+          image: sis4-notification:1.0
+          imagePullPolicy: Never
+          env:
+            - { name: APP_MODE, value: "worker" }
+          envFrom:
+            - configMapRef: { name: app-config }
+            - secretRef: { name: db-credentials }
+          ports:
+            - { name: ops, containerPort: 8081 }
+          resources:
+            requests: { cpu: 250m, memory: 256Mi }
+            limits: { cpu: "1", memory: 512Mi }
+          startupProbe:
+            httpGet: { path: /health/live, port: ops }
+            periodSeconds: 2
+            failureThreshold: 30
+          livenessProbe:
+            httpGet: { path: /health/live, port: ops }
+            periodSeconds: 10
+            failureThreshold: 3

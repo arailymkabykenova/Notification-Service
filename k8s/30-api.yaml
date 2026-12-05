@@ -1,0 +1,68 @@
+# The API tier: stateless, scaled horizontally by the HPA (k8s/40-hpa.yaml).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notification-api
+  namespace: sis4
+spec:
+  replicas: 1                      # the HPA owns this number once it exists
+  selector:
+    matchLabels: { app: notification-api }
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }   # never fewer pods than wanted during an update
+  template:
+    metadata:
+      labels: { app: notification-api }
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: api
+          image: sis4-notification:1.0
+          imagePullPolicy: Never   # built locally by ./sis4.sh build, Docker Desktop shares the image
+          env:
+            - { name: APP_MODE, value: "api" }
+          envFrom:
+            - configMapRef: { name: app-config }
+            - secretRef: { name: db-credentials }
+          ports:
+            - { name: http, containerPort: 8080 }
+            - { name: ops, containerPort: 8081 }
+          # requests: what the scheduler reserves and what the HPA percentage is relative to.
+          # limits: CPU above 1 core is THROTTLED (CFS quota), memory above 512 Mi is OOM-killed.
+          resources:
+            requests: { cpu: 250m, memory: 256Mi }
+            limits: { cpu: "1", memory: 512Mi }
+          startupProbe:            # JVM start: give it up to 60 s before liveness starts counting
+            httpGet: { path: /health/live, port: ops }
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:          # Redis + PostgreSQL reachable and not shutting down -> receives traffic
+            httpGet: { path: /health/ready, port: ops }
+            periodSeconds: 3
+            failureThreshold: 2
+          livenessProbe:           # JVM alive -> otherwise restart. Does NOT check dependencies on purpose.
+            httpGet: { path: /health/live, port: ops }
+            periodSeconds: 10
+            failureThreshold: 3
+          lifecycle:
+            # SIGTERM and "remove me from the Service" happen at the same time; wait 5 s so that
+            # kube-proxy stops sending us new requests BEFORE the app stops accepting them.
+            preStop:
+              exec: { command: ["sleep", "5"] }
+---
+# NodePort: on Docker Desktop the API is reachable from the laptop at http://localhost:30080.
+# kube-proxy balances connections over the READY api pods.
+apiVersion: v1
+kind: Service
+metadata:
+  name: notification-api
+  namespace: sis4
+spec:
+  type: NodePort
+  selector: { app: notification-api }
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+      nodePort: 30080
