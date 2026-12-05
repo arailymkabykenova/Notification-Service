@@ -132,11 +132,13 @@ public final class ChannelSender implements AutoCloseable {
     /**
      * SIS #4 fast path for the Kafka worker: ONE attempt, no retry loop, no backoff sleep.
      * <ul>
-     *   <li>success                         -> SENT (recorded)</li>
+     *   <li>success                         -> SENT</li>
      *   <li>transient failure (503, timeout) -> RETRY_LATER: nothing recorded, the caller hands the
      *       notification to the retry topic, where the full retry policy runs (slow path)</li>
-     *   <li>circuit open / permanent error  -> FAILED (dead letter, recorded)</li>
+     *   <li>circuit open / permanent error  -> FAILED (dead letter)</li>
      * </ul>
+     * The status is NOT written to the database here: the caller collects the results of all channels and
+     * writes them in ONE transaction (experiment 2: per-channel writes saturated the PostgreSQL pool).
      * Why: with retries inline, one 2 % failure made the whole Kafka batch wait up to 1-2 s of backoff
      * (head-of-line blocking, measured in experiment 1). Now the batch waits only for real sends.
      */
@@ -145,13 +147,11 @@ public final class ChannelSender implements AutoCloseable {
         permits.acquire();
         try {
             breaker.run(() -> timeLimiter.run(() -> provider.send(message)));
-            record(notification.id(), NotificationStatus.SENT);
-            return Attempt.SENT;
+            return Attempt.SENT;                       // NOT written here: the worker writes all channels at once
         } catch (TransientFailureException transientFailure) {
             return Attempt.RETRY_LATER;
         } catch (RuntimeException failure) {
             deadLetters.add(new DeadLetterQueue.DeadLetter(notification.id(), channel, failure.getMessage()));
-            record(notification.id(), NotificationStatus.FAILED);
             return Attempt.FAILED;
         } finally {
             permits.release();

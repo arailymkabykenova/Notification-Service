@@ -38,7 +38,8 @@ import org.apache.kafka.common.serialization.StringDeserializer;
  *       notification = PostgreSQL          (written by the API before it published the id)
  *       for each channel NOT already final:   <- idempotent consumer
  *           opted out?  -> SKIPPED            (PreferenceStore: Redis cache -> PostgreSQL)
- *           else        -> ChannelSender.deliverWithPermit: retry(breaker(timeout(provider)))
+ *           else        -> ChannelSender.attemptOnce: breaker(timeout(provider)), one attempt
+ *       write the statuses of all channels in ONE transaction; transient failure -> retry topic
  *   wait for the whole batch
  *   commitSync()                           offsets are committed only AFTER the work is done
  * </pre>
@@ -185,13 +186,29 @@ public final class KafkaDispatcher implements AutoCloseable {
             }
             Notification notification = found.get();
             boolean retryLater = false;
+            Map<Channel, NotificationStatus> results = new java.util.EnumMap<>(Channel.class);
             for (Channel channel : notification.request().channels()) {
                 NotificationStatus status = notification.deliveries().get(channel);
                 if (status != null && status.isFinal()) {
                     metrics.increment(prefix + "consumer_duplicate_skipped");   // already done: do not resend
                     continue;
                 }
-                retryLater |= route(notification, channel);
+                Outcome outcome = route(notification, channel);
+                if (outcome.retryLater()) {
+                    retryLater = true;                      // transient failure: goes to the retry topic
+                } else if (outcome.toWrite() != null) {
+                    results.put(channel, outcome.toWrite()); // collected, written once below
+                }
+            }
+            if (!results.isEmpty()) {
+                // ONE transaction for all channels of this notification instead of one per channel
+                repository.update(notificationId, current -> {
+                    Notification next = current;
+                    for (var entry : results.entrySet()) {
+                        next = next.withDelivery(entry.getKey(), entry.getValue());
+                    }
+                    return next;
+                });
             }
             if (retryLater) {
                 retryTopic.publish(notificationId);   // acked BEFORE this batch's offsets are committed
@@ -228,31 +245,43 @@ public final class KafkaDispatcher implements AutoCloseable {
         return retryTopic != null ? retryTopic : selfTopic;
     }
 
-    /** @return true if this channel must be tried again later (fast path, transient failure) */
-    private boolean route(Notification notification, Channel channel) throws InterruptedException {
+    /**
+     * What happened to one channel.
+     * @param toWrite    status to write in the per-notification transaction, or null if nothing to write
+     * @param retryLater true = transient failure on the fast path, hand the notification to the retry topic
+     */
+    private record Outcome(NotificationStatus toWrite, boolean retryLater) {
+        static final Outcome RETRY = new Outcome(null, true);
+        static final Outcome ALREADY_WRITTEN = new Outcome(null, false);
+
+        static Outcome write(NotificationStatus status) {
+            return new Outcome(status, false);
+        }
+    }
+
+    private Outcome route(Notification notification, Channel channel) throws InterruptedException {
         var request = notification.request();
         boolean allowed = request.priority() == Priority.HIGH || checkPreference(request, channel);
         if (!allowed) {
-            repository.update(notification.id(), current -> current.withDelivery(channel, NotificationStatus.SKIPPED));
             metrics.increment("deliveries_skipped");
-            return false;
+            return Outcome.write(NotificationStatus.SKIPPED);
         }
         ChannelSender sender = senders.get(channel);
-        if (retryTopic == null) {                                 // slow path: full retry policy
+        if (retryTopic == null) {                                 // slow path: full retry policy, writes itself
             NotificationStatus result = sender.deliverWithPermit(notification);
             metrics.increment(result == NotificationStatus.SENT ? "deliveries_sent" : "deliveries_failed");
-            return false;
+            return Outcome.ALREADY_WRITTEN;
         }
-        return switch (sender.attemptOnce(notification)) {      // fast path: one attempt
+        return switch (sender.attemptOnce(notification)) {      // fast path: one attempt, nothing written yet
             case SENT -> {
                 metrics.increment("deliveries_sent");
-                yield false;
+                yield Outcome.write(NotificationStatus.SENT);
             }
             case FAILED -> {
                 metrics.increment("deliveries_failed");
-                yield false;
+                yield Outcome.write(NotificationStatus.FAILED);
             }
-            case RETRY_LATER -> true;
+            case RETRY_LATER -> Outcome.RETRY;
         };
     }
 

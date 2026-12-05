@@ -107,8 +107,14 @@ case "${1:-help}" in
     name=${2:?name}; peak=${3:-400}; hold=${4:-90s}
     started=$(psql_pg -tAc "SELECT now()")
     # timeline: every 5 s the HPA decision and CPU/memory of every pod
+    # + PostgreSQL side: container CPU, what active queries are waiting on, total commits (rate = difference)
     ( while true; do echo "--- $(date +%T)"; kubectl -n $NS get hpa --no-headers 2>/dev/null;
-        kubectl -n $NS top pods --no-headers 2>/dev/null; sleep 5; done ) > "$OUT/$name-timeline.txt" 2>&1 &
+        kubectl -n $NS top pods --no-headers 2>/dev/null;
+        docker stats --no-stream --format 'pg {{.Name}} cpu={{.CPUPerc}} mem={{.MemUsage}}' \
+          $(docker ps --format '{{.Names}}' | grep pg-) 2>/dev/null;
+        echo "pg active: $(psql_pg -tAc "SELECT string_agg(w || '=' || n, ' ') FROM (SELECT coalesce(wait_event_type || ':' || wait_event, 'on-CPU') AS w, count(*) AS n FROM pg_stat_activity WHERE state = 'active' AND backend_type = 'client backend' GROUP BY 1) t" 2>/dev/null)";
+        echo "pg commits: $(psql_pg -tAc "SELECT xact_commit FROM pg_stat_database WHERE datname = 'notifications'" 2>/dev/null)";
+        sleep 5; done ) > "$OUT/$name-timeline.txt" 2>&1 &
     watcher=$!
     trap 'kill $watcher 2>/dev/null || true' EXIT
     docker run --rm -i -v "$PWD/$OUT:/out" grafana/k6 run \
