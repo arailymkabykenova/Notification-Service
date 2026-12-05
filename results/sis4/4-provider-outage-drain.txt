@@ -1,0 +1,8 @@
+load stopped at 12:41:53
+12:41:53 not yet delivered: 0
+ status  | count | p50_s | p95_s | p99_s 
+---------+-------+-------+-------+-------
+ FAILED  |  9491 |  0.01 |  0.04 |  1.11
+ SKIPPED |    58 |  0.01 |  0.02 |  0.21
+(2 rows)
+

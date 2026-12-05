@@ -1,0 +1,2 @@
+ CPUs: 8
+ Total Memory: 3.828GiB

@@ -1,0 +1,8 @@
+load stopped at 12:37:09
+12:37:09 not yet delivered: 0
+ status  | count | p50_s | p95_s | p99_s 
+---------+-------+-------+-------+-------
+ SENT    | 28177 |  0.97 |  4.50 |  8.95
+ SKIPPED |   182 |  0.86 |  5.16 |  6.51
+(2 rows)
+

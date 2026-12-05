@@ -1,0 +1,254 @@
+--- 12:39:30
+notification-api      Deployment/notification-api      cpu: <unknown>/60%   1     4     2     11m
+notification-worker   Deployment/notification-worker   cpu: 32%/60%         1     4     3     11m
+kafka-5b9c5b7cfd-rrb7w                 85m    222Mi   
+notification-api-9cb966fc9-lfqlq       72m    132Mi   
+notification-api-9cb966fc9-v44wl       29m    134Mi   
+notification-worker-7f99c98558-f9x8k   119m   146Mi   
+notification-worker-7f99c98558-fdr4w   183m   137Mi   
+notification-worker-7f99c98558-p4rt7   392m   141Mi   
+redis-5589c4b5fb-gx2sz                 55m    141Mi   
+pg sis3-pg-replica-1 cpu=10.81% mem=184.5MiB / 3.828GiB
+pg sis3-pg-primary-1 cpu=35.23% mem=177.9MiB / 3.828GiB
+pg active: on-CPU=1
+pg commits: 4935875
+--- 12:39:39
+notification-api      Deployment/notification-api      cpu: <unknown>/60%   1     4     2     11m
+notification-worker   Deployment/notification-worker   cpu: 32%/60%         1     4     3     11m
+kafka-5b9c5b7cfd-rrb7w                 85m    222Mi   
+notification-api-9cb966fc9-lfqlq       72m    132Mi   
+notification-api-9cb966fc9-v44wl       29m    134Mi   
+notification-worker-7f99c98558-f9x8k   119m   146Mi   
+notification-worker-7f99c98558-fdr4w   183m   137Mi   
+notification-worker-7f99c98558-p4rt7   392m   141Mi   
+redis-5589c4b5fb-gx2sz                 55m    141Mi   
+pg sis3-pg-replica-1 cpu=2.76% mem=190MiB / 3.828GiB
+pg sis3-pg-primary-1 cpu=8.07% mem=198.5MiB / 3.828GiB
+pg active: on-CPU=1
+pg commits: 4936833
+--- 12:39:47
+notification-api      Deployment/notification-api      cpu: <unknown>/60%   1     4     2     11m
+notification-worker   Deployment/notification-worker   cpu: 32%/60%         1     4     3     11m
+kafka-5b9c5b7cfd-rrb7w                 50m    226Mi   
+notification-api-9cb966fc9-lfqlq       153m   179Mi   
+notification-api-9cb966fc9-v44wl       146m   176Mi   
+notification-worker-7f99c98558-f9x8k   102m   174Mi   
+notification-worker-7f99c98558-fdr4w   138m   171Mi   
+notification-worker-7f99c98558-p4rt7   138m   173Mi   
+redis-5589c4b5fb-gx2sz                 25m    141Mi   
+pg sis3-pg-replica-1 cpu=3.80% mem=196.2MiB / 3.828GiB
+pg sis3-pg-primary-1 cpu=8.99% mem=203.3MiB / 3.828GiB
+pg active: on-CPU=1
+pg commits: 4938128
+--- 12:39:55
+notification-api      Deployment/notification-api      cpu: <unknown>/60%   1     4     2     11m
+notification-worker   Deployment/notification-worker   cpu: 32%/60%         1     4     3     11m
+kafka-5b9c5b7cfd-rrb7w                 72m    241Mi   
+notification-api-9cb966fc9-lfqlq       130m   185Mi   
+notification-api-9cb966fc9-v44wl       104m   179Mi   
+notification-worker-7f99c98558-f9x8k   65m    177Mi   
+notification-worker-7f99c98558-fdr4w   113m   174Mi   
+notification-worker-7f99c98558-p4rt7   73m    176Mi   
+redis-5589c4b5fb-gx2sz                 24m    141Mi   
+pg sis3-pg-replica-1 cpu=4.57% mem=201.1MiB / 3.828GiB
+pg sis3-pg-primary-1 cpu=6.50% mem=209.8MiB / 3.828GiB
+pg active: on-CPU=1
+pg commits: 4939435
+--- 12:40:02
+notification-api      Deployment/notification-api      cpu: <unknown>/60%   1     4     2     11m
+notification-worker   Deployment/notification-worker   cpu: 32%/60%         1     4     3     11m
+kafka-5b9c5b7cfd-rrb7w                 72m    241Mi   
+notification-api-9cb966fc9-lfqlq       130m   185Mi   
+notification-api-9cb966fc9-v44wl       104m   179Mi   
+notification-worker-7f99c98558-f9x8k   65m    177Mi   
+notification-worker-7f99c98558-fdr4w   113m   174Mi   
+notification-worker-7f99c98558-p4rt7   73m    176Mi   
+redis-5589c4b5fb-gx2sz                 24m    141Mi   
+pg sis3-pg-replica-1 cpu=4.80% mem=205.1MiB / 3.828GiB
+pg sis3-pg-primary-1 cpu=7.67% mem=215.6MiB / 3.828GiB
+pg active: Client:ClientRead=1 on-CPU=1
+pg commits: 4940896
+--- 12:40:09
+notification-api      Deployment/notification-api      cpu: <unknown>/60%   1     4     2     11m
+notification-worker   Deployment/notification-worker   cpu: 32%/60%         1     4     3     11m
+kafka-5b9c5b7cfd-rrb7w                 72m    241Mi   
+notification-api-9cb966fc9-lfqlq       130m   185Mi   
+notification-api-9cb966fc9-v44wl       104m   179Mi   
+notification-worker-7f99c98558-f9x8k   65m    177Mi   
+notification-worker-7f99c98558-fdr4w   113m   174Mi   
+notification-worker-7f99c98558-p4rt7   73m    176Mi   
+redis-5589c4b5fb-gx2sz                 24m    141Mi   
+pg sis3-pg-replica-1 cpu=4.52% mem=208.7MiB / 3.828GiB
+pg sis3-pg-primary-1 cpu=10.54% mem=221.9MiB / 3.828GiB
+pg active: Client:ClientRead=1 on-CPU=1
+pg commits: 4942591
+--- 12:40:16
+notification-api      Deployment/notification-api      cpu: <unknown>/60%   1     4     2     12m
+notification-worker   Deployment/notification-worker   cpu: 32%/60%         1     4     3     12m
+kafka-5b9c5b7cfd-rrb7w                 91m    260Mi   
+notification-api-9cb966fc9-lfqlq       121m   186Mi   
+notification-api-9cb966fc9-v44wl       111m   182Mi   
+notification-worker-7f99c98558-f9x8k   73m    179Mi   
+notification-worker-7f99c98558-fdr4w   125m   177Mi   
+notification-worker-7f99c98558-p4rt7   69m    177Mi   
+redis-5589c4b5fb-gx2sz                 25m    141Mi   
+pg sis3-pg-replica-1 cpu=10.78% mem=199.5MiB / 3.828GiB
+pg sis3-pg-primary-1 cpu=23.18% mem=208.6MiB / 3.828GiB
+pg active: on-CPU=1
+pg commits: 4944473
+--- 12:40:24
+notification-api      Deployment/notification-api      cpu: 46%/60%   1     4     2     12m
+notification-worker   Deployment/notification-worker   cpu: 35%/60%   1     4     3     12m
+kafka-5b9c5b7cfd-rrb7w                 91m    260Mi   
+notification-api-9cb966fc9-lfqlq       121m   186Mi   
+notification-api-9cb966fc9-v44wl       111m   182Mi   
+notification-worker-7f99c98558-f9x8k   73m    179Mi   
+notification-worker-7f99c98558-p4rt7   69m    177Mi   
+redis-5589c4b5fb-gx2sz                 25m    141Mi   
+pg sis3-pg-replica-1 cpu=6.66% mem=210.1MiB / 3.828GiB
+pg sis3-pg-primary-1 cpu=8.89% mem=218.6MiB / 3.828GiB
+pg active: on-CPU=1
+pg commits: 4946769
+--- 12:40:32
+notification-api      Deployment/notification-api      cpu: 46%/60%   1     4     2     12m
+notification-worker   Deployment/notification-worker   cpu: 35%/60%   1     4     3     12m
+kafka-5b9c5b7cfd-rrb7w                 109m   261Mi   
+notification-api-9cb966fc9-lfqlq       179m   191Mi   
+notification-api-9cb966fc9-v44wl       147m   188Mi   
+notification-worker-7f99c98558-f9x8k   157m   193Mi   
+notification-worker-7f99c98558-p4rt7   126m   181Mi   
+redis-5589c4b5fb-gx2sz                 31m    141Mi   
+pg sis3-pg-replica-1 cpu=6.18% mem=215.6MiB / 3.828GiB
+pg sis3-pg-primary-1 cpu=14.08% mem=222.7MiB / 3.828GiB
+pg active: on-CPU=1
+pg commits: 4949405
+--- 12:40:40
+notification-api      Deployment/notification-api      cpu: 46%/60%   1     4     2     12m
+notification-worker   Deployment/notification-worker   cpu: 35%/60%   1     4     3     12m
+kafka-5b9c5b7cfd-rrb7w                 104m   263Mi   
+notification-api-9cb966fc9-lfqlq       156m   198Mi   
+notification-api-9cb966fc9-v44wl       122m   191Mi   
+notification-worker-7f99c98558-f9x8k   145m   190Mi   
+notification-worker-7f99c98558-p4rt7   143m   182Mi   
+redis-5589c4b5fb-gx2sz                 32m    141Mi   
+pg sis3-pg-replica-1 cpu=5.70% mem=228.2MiB / 3.828GiB
+pg sis3-pg-primary-1 cpu=14.59% mem=294.2MiB / 3.828GiB
+pg active: on-CPU=1
+pg commits: 4952074
+--- 12:40:48
+notification-api      Deployment/notification-api      cpu: 46%/60%   1     4     2     12m
+notification-worker   Deployment/notification-worker   cpu: 35%/60%   1     4     3     12m
+kafka-5b9c5b7cfd-rrb7w                 104m   263Mi   
+notification-api-9cb966fc9-lfqlq       156m   198Mi   
+notification-api-9cb966fc9-v44wl       122m   191Mi   
+notification-worker-7f99c98558-f9x8k   145m   190Mi   
+notification-worker-7f99c98558-p4rt7   143m   182Mi   
+redis-5589c4b5fb-gx2sz                 32m    141Mi   
+pg sis3-pg-replica-1 cpu=8.12% mem=232.3MiB / 3.828GiB
+pg sis3-pg-primary-1 cpu=7.90% mem=294.5MiB / 3.828GiB
+pg active: on-CPU=1
+pg commits: 4954998
+--- 12:40:56
+notification-api      Deployment/notification-api      cpu: 46%/60%   1     4     2     12m
+notification-worker   Deployment/notification-worker   cpu: 35%/60%   1     4     3     12m
+kafka-5b9c5b7cfd-rrb7w                 113m   263Mi   
+notification-api-9cb966fc9-lfqlq       112m   194Mi   
+notification-api-9cb966fc9-v44wl       114m   190Mi   
+notification-worker-7f99c98558-f9x8k   135m   195Mi   
+notification-worker-7f99c98558-p4rt7   142m   189Mi   
+redis-5589c4b5fb-gx2sz                 30m    141Mi   
+pg sis3-pg-replica-1 cpu=7.13% mem=237.6MiB / 3.828GiB
+pg sis3-pg-primary-1 cpu=7.84% mem=294.9MiB / 3.828GiB
+pg active: Client:ClientRead=1 on-CPU=1
+pg commits: 4958015
+--- 12:41:04
+notification-api      Deployment/notification-api      cpu: 46%/60%   1     4     2     12m
+notification-worker   Deployment/notification-worker   cpu: 35%/60%   1     4     3     12m
+kafka-5b9c5b7cfd-rrb7w                 113m   263Mi   
+notification-api-9cb966fc9-lfqlq       112m   194Mi   
+notification-api-9cb966fc9-v44wl       114m   190Mi   
+notification-worker-7f99c98558-f9x8k   135m   195Mi   
+notification-worker-7f99c98558-p4rt7   142m   189Mi   
+redis-5589c4b5fb-gx2sz                 30m    141Mi   
+pg sis3-pg-replica-1 cpu=9.12% mem=244.7MiB / 3.828GiB
+pg sis3-pg-primary-1 cpu=26.88% mem=296.4MiB / 3.828GiB
+pg active: on-CPU=1
+pg commits: 4961313
+--- 12:41:12
+notification-api      Deployment/notification-api      cpu: 46%/60%   1     4     2     13m
+notification-worker   Deployment/notification-worker   cpu: 35%/60%   1     4     3     13m
+kafka-5b9c5b7cfd-rrb7w                 116m   263Mi   
+notification-api-9cb966fc9-lfqlq       163m   205Mi   
+notification-api-9cb966fc9-v44wl       123m   191Mi   
+notification-worker-7f99c98558-f9x8k   131m   195Mi   
+notification-worker-7f99c98558-p4rt7   158m   201Mi   
+redis-5589c4b5fb-gx2sz                 34m    141Mi   
+pg sis3-pg-replica-1 cpu=7.68% mem=250.5MiB / 3.828GiB
+pg sis3-pg-primary-1 cpu=20.53% mem=296.3MiB / 3.828GiB
+pg active: on-CPU=1
+pg commits: 4964670
+--- 12:41:20
+notification-api      Deployment/notification-api      cpu: 57%/60%   1     4     2     13m
+notification-worker   Deployment/notification-worker   cpu: 57%/60%   1     4     2     13m
+kafka-5b9c5b7cfd-rrb7w                 116m   263Mi   
+notification-api-9cb966fc9-lfqlq       163m   205Mi   
+notification-api-9cb966fc9-v44wl       123m   191Mi   
+notification-worker-7f99c98558-f9x8k   131m   195Mi   
+notification-worker-7f99c98558-p4rt7   158m   201Mi   
+redis-5589c4b5fb-gx2sz                 34m    141Mi   
+pg sis3-pg-replica-1 cpu=6.77% mem=255.7MiB / 3.828GiB
+pg sis3-pg-primary-1 cpu=12.67% mem=297.2MiB / 3.828GiB
+pg active: on-CPU=1
+pg commits: 4967964
+--- 12:41:28
+notification-api      Deployment/notification-api      cpu: 57%/60%   1     4     2     13m
+notification-worker   Deployment/notification-worker   cpu: 57%/60%   1     4     2     13m
+kafka-5b9c5b7cfd-rrb7w                 123m   264Mi   
+notification-api-9cb966fc9-lfqlq       100m   205Mi   
+notification-api-9cb966fc9-v44wl       104m   199Mi   
+notification-worker-7f99c98558-f9x8k   124m   194Mi   
+notification-worker-7f99c98558-p4rt7   119m   196Mi   
+redis-5589c4b5fb-gx2sz                 35m    141Mi   
+pg sis3-pg-replica-1 cpu=7.87% mem=261.2MiB / 3.828GiB
+pg sis3-pg-primary-1 cpu=16.05% mem=298.1MiB / 3.828GiB
+pg active: on-CPU=1
+pg commits: 4970888
+--- 12:41:35
+notification-api      Deployment/notification-api      cpu: 57%/60%   1     4     2     13m
+notification-worker   Deployment/notification-worker   cpu: 57%/60%   1     4     2     13m
+kafka-5b9c5b7cfd-rrb7w                 123m   264Mi   
+notification-api-9cb966fc9-lfqlq       100m   205Mi   
+notification-api-9cb966fc9-v44wl       104m   199Mi   
+notification-worker-7f99c98558-f9x8k   124m   194Mi   
+notification-worker-7f99c98558-p4rt7   119m   196Mi   
+redis-5589c4b5fb-gx2sz                 35m    141Mi   
+pg sis3-pg-replica-1 cpu=5.03% mem=266.6MiB / 3.828GiB
+pg sis3-pg-primary-1 cpu=11.01% mem=298.3MiB / 3.828GiB
+pg active: on-CPU=1
+pg commits: 4973632
+--- 12:41:43
+notification-api      Deployment/notification-api      cpu: 57%/60%   1     4     2     13m
+notification-worker   Deployment/notification-worker   cpu: 57%/60%   1     4     2     13m
+kafka-5b9c5b7cfd-rrb7w                 100m   265Mi   
+notification-api-9cb966fc9-lfqlq       99m    207Mi   
+notification-api-9cb966fc9-v44wl       70m    198Mi   
+notification-worker-7f99c98558-f9x8k   81m    194Mi   
+notification-worker-7f99c98558-p4rt7   71m    196Mi   
+redis-5589c4b5fb-gx2sz                 29m    141Mi   
+pg sis3-pg-replica-1 cpu=3.29% mem=268.4MiB / 3.828GiB
+pg sis3-pg-primary-1 cpu=8.45% mem=290.5MiB / 3.828GiB
+pg active: on-CPU=1
+pg commits: 4975079
+--- 12:41:50
+notification-api      Deployment/notification-api      cpu: 57%/60%   1     4     2     13m
+notification-worker   Deployment/notification-worker   cpu: 57%/60%   1     4     2     13m
+kafka-5b9c5b7cfd-rrb7w                 100m   265Mi   
+notification-api-9cb966fc9-lfqlq       99m    207Mi   
+notification-api-9cb966fc9-v44wl       70m    198Mi   
+notification-worker-7f99c98558-f9x8k   81m    194Mi   
+notification-worker-7f99c98558-p4rt7   71m    196Mi   
+redis-5589c4b5fb-gx2sz                 29m    141Mi   
+pg sis3-pg-replica-1 cpu=1.65% mem=270.1MiB / 3.828GiB
+pg sis3-pg-primary-1 cpu=11.71% mem=290.4MiB / 3.828GiB
+pg active: on-CPU=2
+pg commits: 4975498

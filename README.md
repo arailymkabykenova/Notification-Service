@@ -43,8 +43,8 @@ service into two **stateless** tiers and moves all shared state out of the JVM:
 | Requirement | Where |
 |---|---|
 | **Caching** | `cache/CachedPreferenceStore`: Redis cache-aside in front of the SIS #3 preference query, TTL with jitter, single-flight stampede protection, circuit breaker → falls back to PostgreSQL |
-| **Asynchronous processing (Kafka)** | `kafka/KafkaNotificationQueue` (API publishes, waits for `acks=all`), `kafka/KafkaDispatcher` (worker consumer group, manual commit after processing, idempotent consumer), `kafka/DelayedReleaser` (future `send_at` via PostgreSQL + `FOR UPDATE SKIP LOCKED`) |
-| **Resilience patterns** | `resilience/CircuitBreaker` (new) around every provider and around Redis; from SIS #2: timeouts, retries with backoff + jitter, bulkhead per channel, dead-letter queue; load shedding: 503 + `Retry-After` when Kafka/Redis/PostgreSQL is unavailable; probes + graceful shutdown |
+| **Asynchronous processing (Kafka)** | `kafka/KafkaNotificationQueue` (API publishes, waits for `acks=all`), `kafka/KafkaDispatcher` (worker consumer group, manual commit after processing, idempotent consumer, one attempt per channel + **retry topic** `notifications.retry` with its own consumer group, one status transaction per notification, requeue on processing errors), `kafka/DelayedReleaser` (future `send_at` via PostgreSQL + `FOR UPDATE SKIP LOCKED`) |
+| **Resilience patterns** | `resilience/CircuitBreaker` (new) around every provider and around Redis; from SIS #2: timeouts, retries with backoff + jitter, bulkhead per channel, dead-letter queue; load shedding: 503 + `Retry-After` when Kafka/Redis/PostgreSQL is unavailable; probes on dedicated threads (bulkhead for health checks) + graceful shutdown |
 | **Shared state for scale-out** | `cache/RedisIdempotencyStore` (keys shared by all API pods), `db/PgNotificationRepository` (notifications shared by API and workers, atomic update with `SELECT … FOR UPDATE`) |
 | **Kubernetes + HPA** | `k8s/`: Deployments with requests/limits, startup/readiness/liveness probes, `preStop` + graceful shutdown, ConfigMap + Secret, HPA (`autoscaling/v2`, CPU 60 %, scale-up/scale-down behaviour) |
 | **Load test** | `k6/load.js`: open-model ramp (`ramping-arrival-rate`), skewed users (80 % of requests to 20 k "hot" users) |
@@ -55,7 +55,17 @@ ports (`IdempotencyStore`, `NotificationRepository`, `NotificationQueue`, `Prefe
 Redis/PostgreSQL/Kafka adapters plug in without touching them. Running without `APP_MODE` still starts the
 SIS #2/#3 single-JVM version.
 
-## 2. Run it (Docker Desktop with Kubernetes enabled, ≥ 6 GB memory for Docker)
+## 2. Key results (details: [`docs/SIS4-report.md`](docs/SIS4-report.md))
+
+| | Value |
+|---|---|
+| 400 rps, 1 api pod + 1 worker | API p99 **82 ms**, 0 % errors; delivery (accepted → sent) p99 **0.49 s**; 0 lost |
+| Bottleneck history (experiment 1, 5 runs) | worker head-of-line blocking (delivery p50 60 s) → worker DB pool + lost messages → shared PostgreSQL primary → CPU starvation / liveness kill → fixed |
+| HPA at 400 rps | 4 + 4 pods made it **worse** (API p99 2.55 s): PostgreSQL commits fell 1 600 → 630–1 040/s, `LWLock:WALInsert` contention — the limit is the primary's write path |
+| Cache off vs on (both HPA) | API errors 8.6 % vs 0.56 %, delivery p50 0.97 s vs 0.33 s; 100 % vs 50 % of preference checks hit PostgreSQL |
+| Provider outage | breakers opened ~55× per channel, 16 026 calls rejected instantly, all 9 491 notifications dead-lettered at p50 0.01 s, API unaffected |
+
+## 3. Run it (Docker Desktop with Kubernetes enabled; measured with 8 CPUs and 3.8 GiB for Docker)
 
 ```bash
 ./sis4.sh check            # docker, kubectl, mvn, node "docker-desktop Ready"
@@ -68,21 +78,23 @@ curl -s -X POST localhost:30080/v1/notifications -H 'Content-Type: application/j
   -d '{"user_id":"u-42","category":"promo","template_id":"tpl_1","channels":["push","email"],"priority":"low"}'
 ```
 
-## 3. Experiments (each one command; results in `results/sis4/`)
+## 4. Experiments (each one command; results in `results/sis4/`)
 
 | # | Question | Commands |
 |---|---|---|
 | 1 | Where does ONE api pod + ONE worker saturate? | `./sis4.sh fixed 1` → `./sis4.sh load 1-fixed 400` |
 | 2 | Does HPA scale out, and does p99 recover? | `./sis4.sh hpa` → `./sis4.sh load 2-hpa 400` |
-| 3 | What does the cache buy? | `./sis4.sh cache off` → `./sis4.sh load 3-cache-off 400` → `./sis4.sh cache on` (compare with 2) |
+| 3 | What does the cache buy? | `./sis4.sh cache off` → `./sis4.sh load 3-cache-off 400`, then `./sis4.sh cache on` (compare with 2) |
 | 4 | Provider outage: does the circuit breaker fail fast? | `./sis4.sh provider-fail 1.0` → `./sis4.sh load 4-provider-outage 100 30s` → `./sis4.sh provider-fail 0.02` |
-| 5 | Redis outage during load | `./sis4.sh load 5-redis-outage 150 60s`, during the hold in a 2nd terminal: `kubectl -n sis4 scale deploy redis --replicas=0`, 20 s later `--replicas=1` |
+| 5 | Redis outage during load *(optional, not part of the submitted measurements)* | `./sis4.sh load 5-redis-outage 150 60s`, during the hold in a 2nd terminal: `kubectl -n sis4 scale deploy redis --replicas=0`, 20 s later `--replicas=1` |
 
-Every `load` run writes the k6 summary (`k6-NAME.txt/.json`), a 5-second timeline of HPA decisions and pod
-CPU/memory (`NAME-timeline.txt`) and the `/metrics` of every pod (`NAME-metrics.txt`: cache hits/misses,
-circuit-breaker states, delivery latency p50/p95/p99, consumer lag, assigned partitions).
+Every experiment starts with a fresh Kafka (no backlog from the previous run). Every `load` run writes the k6
+summary (`k6-NAME.txt/.json`), a 5-second timeline of HPA decisions, pod CPU/memory and PostgreSQL CPU, wait
+events and commits (`NAME-timeline.txt`), the `/metrics` of every pod (`NAME-metrics.txt`) and, after waiting
+for the workers to finish, the end-to-end delivery time per status from PostgreSQL (`NAME-drain.txt`).
+Earlier runs are kept in `results/sis4-run1…run4-*` (see the report, §2).
 
-## 4. Project layout (new in SIS #4)
+## 5. Project layout (new in SIS #4)
 
 ```
 Dockerfile, .dockerignore       image from classes compiled on the host (no Maven inside Docker)
@@ -101,7 +113,7 @@ src/main/java/kz/highload/notification/
   core/DependencyUnavailableException  -> 503 + Retry-After
 ```
 
-## 5. Use of AI
+## 6. Use of AI
 
 Generative AI (Claude) was used, as allowed by the course policy (Level D), to generate and review code,
 Kubernetes manifests, the k6 script and drafts of the documentation, and to explain concepts while working.
