@@ -10,6 +10,7 @@ import kz.highload.notification.core.NotificationRepository;
 import kz.highload.notification.domain.Channel;
 import kz.highload.notification.domain.Notification;
 import kz.highload.notification.domain.NotificationStatus;
+import kz.highload.notification.resilience.CircuitBreaker;
 import kz.highload.notification.resilience.RetryExecutor;
 import kz.highload.notification.resilience.TimeLimiter;
 
@@ -31,6 +32,7 @@ public final class ChannelSender implements AutoCloseable {
     private final DeadLetterQueue deadLetters;
     private final BlockingQueue<String> pendingIds;
     private final Semaphore permits;
+    private final CircuitBreaker breaker;   // SIS #4: one breaker per channel provider
     private final ExecutorService workers = Executors.newVirtualThreadPerTaskExecutor();
     private final Thread loop;
 
@@ -40,6 +42,18 @@ public final class ChannelSender implements AutoCloseable {
             NotificationRepository repository,
             DeliveryConfig config,
             DeadLetterQueue deadLetters) {
+        this(channel, provider, repository, config, deadLetters,
+                CircuitBreaker.withDefaults("provider-" + channel.name().toLowerCase(Locale.ROOT)));
+    }
+
+    public ChannelSender(
+            Channel channel,
+            ChannelProvider provider,
+            NotificationRepository repository,
+            DeliveryConfig config,
+            DeadLetterQueue deadLetters,
+            CircuitBreaker breaker) {
+        this.breaker = breaker;
         this.channel = channel;
         this.provider = provider;
         this.repository = repository;
@@ -82,21 +96,49 @@ public final class ChannelSender implements AutoCloseable {
     }
 
     private void send(Notification notification) {
+        deliver(notification);
+    }
+
+    /**
+     * Sends one notification on this channel NOW, on the caller's thread, and records the result.
+     * Used by the SIS #2 in-memory pipeline (via the sender loop) and by the SIS #4 Kafka worker,
+     * which must know the outcome before it commits the Kafka offset (at-least-once).
+     *
+     * Order of the wrappers: retry( breaker( timeout( provider.send ) ) ).
+     * When the breaker is OPEN it throws CircuitOpenException, which is NOT a transient failure,
+     * so the retry loop stops at once: fail fast instead of 5 attempts × 2 s against a dead provider.
+     */
+    public NotificationStatus deliver(Notification notification) {
         DeliveryMessage message = render(notification);
         try {
             retryExecutor.execute(() -> {
-                timeLimiter.run(() -> provider.send(message));
+                breaker.run(() -> timeLimiter.run(() -> provider.send(message)));
                 return message;
             });
             record(notification.id(), NotificationStatus.SENT);
+            return NotificationStatus.SENT;
         } catch (RuntimeException failure) {
-            // RetriesExhaustedException (transient errors used up all attempts) or a permanent provider error
+            // RetriesExhaustedException, a permanent provider error, or CircuitOpenException (fail fast)
             deadLetters.add(new DeadLetterQueue.DeadLetter(notification.id(), channel, failure.getMessage()));
             record(notification.id(), NotificationStatus.FAILED);
+            return NotificationStatus.FAILED;
         }
     }
 
-    /** Template rendering is out of scope (SIS #1); template id + params is enough for a mock. */
+    /** Bulkhead for synchronous callers: at most maxInFlightPerChannel deliveries at once per channel. */
+    public NotificationStatus deliverWithPermit(Notification notification) throws InterruptedException {
+        permits.acquire();
+        try {
+            return deliver(notification);
+        } finally {
+            permits.release();
+        }
+    }
+
+    public CircuitBreaker breaker() {
+        return breaker;
+    }
+
     private DeliveryMessage render(Notification notification) {
         String body = notification.request().templateId() + " " + notification.request().params();
         return new DeliveryMessage(notification.id(), notification.request().userId(), channel, body);
