@@ -72,6 +72,7 @@ public final class KafkaDispatcher implements AutoCloseable {
     private final Map<Channel, ChannelSender> senders;
     private final KafkaNotificationQueue retryTopic;   // null = slow path (this IS the retry consumer)
     private final String prefix;                        // "" for main, "retry_" for the retry consumer
+    private volatile KafkaNotificationQueue selfTopic;  // retry consumer: publisher of its own topic
     private final Metrics metrics;
     private final Clock clock;
     private final ExecutorService workers = Executors.newVirtualThreadPerTaskExecutor();
@@ -110,6 +111,11 @@ public final class KafkaDispatcher implements AutoCloseable {
         return p;
     }
 
+    /** For the retry consumer: where to put a notification whose processing failed (its own topic). */
+    public void requeueTo(KafkaNotificationQueue ownTopic) {
+        this.selfTopic = ownTopic;
+    }
+
     public void start() {
         loop.start();
     }
@@ -127,8 +133,26 @@ public final class KafkaDispatcher implements AutoCloseable {
                 for (ConsumerRecord<String, String> record : records) {
                     batch.add(workers.submit(() -> handle(record.value())));
                 }
+                boolean allDone = true;
                 for (Future<?> task : batch) {
-                    task.get();                       // handle() never throws: failures are recorded inside
+                    try {
+                        task.get();
+                    } catch (java.util.concurrent.ExecutionException notRequeued) {
+                        allDone = false;              // an id could be neither processed nor requeued
+                    }
+                }
+                if (!allDone) {
+                    // do NOT commit: rewind to the last committed offsets, Kafka delivers this batch again
+                    metrics.increment(prefix + "batches_redelivered");
+                    var assigned = consumer.assignment();
+                    consumer.committed(assigned).forEach((partition, offset) -> {
+                        if (offset != null) {
+                            consumer.seek(partition, offset.offset());
+                        } else {
+                            consumer.seekToBeginning(List.of(partition));   // nothing committed yet
+                        }
+                    });
+                    continue;
                 }
                 consumer.commitSync();
                 metrics.increment(prefix + "kafka_batches_committed");
@@ -180,9 +204,28 @@ public final class KafkaDispatcher implements AutoCloseable {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } catch (RuntimeException e) {
-            metrics.increment(prefix + "consumer_errors");             // e.g. PostgreSQL down
-            LOG.warning("cannot process " + notificationId + ": " + e.getMessage());
+            // e.g. PostgreSQL busy (no pool connection within 2 s). The offset of this batch WILL be committed,
+            // so the id must not be dropped: hand it to the retry topic (at-least-once). Measured: without this,
+            // 2 of ~51,000 notifications stayed QUEUED forever under load.
+            metrics.increment(prefix + "consumer_errors");
+            LOG.warning("cannot process " + notificationId + ", sending to retry topic: " + e.getMessage());
+            requeue(notificationId);
         }
+    }
+
+    private void requeue(String notificationId) {
+        try {
+            retryOrSelf().publish(notificationId);
+            metrics.increment(prefix + "requeued_after_error");
+        } catch (RuntimeException kafkaDown) {
+            // Kafka is down as well: let the exception stop the batch BEFORE the commit, Kafka redelivers it
+            throw new IllegalStateException("cannot requeue " + notificationId, kafkaDown);
+        }
+    }
+
+    /** Main consumer requeues to the retry topic; the retry consumer requeues to its own topic. */
+    private KafkaNotificationQueue retryOrSelf() {
+        return retryTopic != null ? retryTopic : selfTopic;
     }
 
     /** @return true if this channel must be tried again later (fast path, transient failure) */

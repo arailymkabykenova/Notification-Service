@@ -120,10 +120,14 @@ case "${1:-help}" in
     # Counted in PostgreSQL, so it does not depend on pods that the HPA may remove meanwhile.
     echo "waiting for the workers to drain the backlog..."
     { echo "load stopped at $(date +%T)"
+      previous=-1; still=0
       for i in $(seq 1 120); do
         left=$(psql_pg -tAc "SELECT count(*) FROM notification WHERE created_at >= '$started' AND status IN ('ACCEPTED','QUEUED')")
         echo "$(date +%T) not yet delivered: $left"
         [ "$left" = "0" ] && break
+        if [ "$left" = "$previous" ]; then still=$((still + 1)); else still=0; fi
+        if [ "$still" -ge 12 ]; then echo "no progress for 60 s: $left notification(s) stuck"; break; fi
+        previous=$left
         sleep 5
       done
       psql_pg -c "SELECT status, count(*),

@@ -141,6 +141,7 @@ public final class ScaleOutNode implements AutoCloseable {
                     repository, preferences, senders, retryTopic, metrics, clock);
             retrier = new KafkaDispatcher(cfg.kafkaBootstrap(), retryName, "dispatcher-retry",
                     repository, preferences, senders, null, metrics, clock);
+            retrier.requeueTo(retryTopic);
             dispatcher.start();
             retrier.start();
             releaser = new DelayedReleaser(delayed, kafka, metrics);
